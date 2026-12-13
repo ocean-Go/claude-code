@@ -131,6 +131,27 @@ function check(name, got, want) {
   check('洗牌二次确认清零', await stats(), ['0', '0', '6.0', '0.0']);
   check('洗牌保留单位', await page.inputValue('#unitInput'), '100M');
 
+  // 单手上限：1单位 2亿 → 最高档 6–8 单位封顶到 1B
+  await page.fill('#unitInput', '2亿');
+  await page.click('#unitSave');
+  check('封顶显示', (await txt('#tiers tr:last-child')).includes('1B（封顶）'), true);
+  check('上限默认 1B', await page.inputValue('#capInput'), '1B');
+
+  // 整靴检测：小牌点到 121 张 → 确定已洗牌
+  check('检测条默认隐藏', await page.locator('#shoeAlert.hidden').count(), 1);
+  for (let i = 0; i < 120; i++) await page.click('[data-count="1"]');
+  check('120 张小牌不报警', await page.locator('#shoeAlert.hidden').count(), 1);
+  await page.click('[data-count="1"]');
+  check('121 张小牌报警', (await txt('#shoeAlert')).includes('小牌已超一靴上限'), true);
+  check('整靴统计', (await txt('#shoeStat')).startsWith('已见 小牌 121/120'), true);
+  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-shoe-alert.png') });
+  await page.click('#undo');
+  check('撤销后报警消失', await page.locator('#shoeAlert.hidden').count(), 1);
+  // 庄家明牌改选也正确更新分类（2→K：小牌−1 大牌+1）
+  await dealer(2); await dealer(10);
+  check('改选庄家分类', (await txt('#shoeStat')).startsWith('已见 小牌 120/120 · 中牌 0/72 · 大牌 1/120'), true);
+  await page.click('#shuffle'); await page.click('#shuffle');
+
   // 按钮尺寸 ≥ 48px
   const small = await page.$$eval('button', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 48).map(b => b.textContent));
   check('按钮高度 ≥ 48px', small, []);

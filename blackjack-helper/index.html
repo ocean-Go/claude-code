@@ -146,6 +146,11 @@
   table.tiers { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
   table.tiers td { padding: 6px 4px; border-top: 1px solid var(--line); }
   table.tiers tr.cur td { color: var(--green); font-weight: 800; }
+  .shoealert { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #7a0f16; color: #fff;
+               font-size: 15px; font-weight: 800; line-height: 1.35; animation: pulse .9s infinite alternate; }
+  .shoealert.soft { background: #5a3a0a; color: #ffe2a8; animation: none; }
+  #shoeStat { font-size: 14px; color: var(--text); }
+  #shoeStat b { font-size: 16px; }
   .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 8px; }
 </style>
 </head>
@@ -168,6 +173,7 @@
     <div id="bet" class="bet"><div class="b1" id="bet1">—</div><div class="b2" id="bet2"></div></div>
     <button id="shuffle" class="sbtn warn">洗牌<br>换桌</button>
   </div>
+  <div id="shoeAlert" class="shoealert hidden"></div>
 </header>
 
 <main>
@@ -205,7 +211,20 @@
       <input id="unitInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
       <button id="unitSave">保存</button>
     </div>
+    <label for="capInput" style="margin-top:10px">单手下注上限（桌台最高注）</label>
+    <div class="unitrow">
+      <input id="capInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button id="capSave">保存</button>
+    </div>
     <table class="tiers" id="tiers"></table>
+    <div class="shoe">
+      <div class="ptitle" style="margin:12px 0 4px">整靴检测（验证游戏是否真的整靴发牌）</div>
+      <div id="shoeStat"></div>
+      <div class="foot" style="margin-top:4px">
+        一靴共有小牌(2–6) 120 张、中牌(7–9) 72 张、大牌(10–A) 120 张。只要你看到某类牌超过上限还没洗牌，就说明游戏中途洗过牌，计数作废。
+        已发过半后还会算 z 值：流水数离 0 太远（|z| ≥ 3）也说明游戏可能每局都洗牌。前提是每张牌都点了，漏点或多点都会误报。
+      </div>
+    </div>
     <div class="foot">
       规则：6副牌 · 庄家软17停 · BJ赔3:2 · 庄家偷看 · 可分牌后加倍 · 不可投降 · 最多3手。<br>
       计数：Hi-Lo。剩余副数 =(312−已发)/52，保留1位小数，最小0.5；真数 = 流水数 / 剩余副数，保留1位小数。<br>
@@ -377,17 +396,40 @@ var BJ = (function () {
     if (k >= 5) return 4;
     return k - 1;
   }
-  function betAdvice(tc, unit) {
+  // cap：单手下注上限（桌台最高注），可省略
+  function betAdvice(tc, unit, cap) {
     var i = betTierIndex(tc), T = TIERS[i];
+    var lim = cap > 0 ? cap : Infinity;
+    var aMin = Math.min(T.uMin * unit, lim), aMax = Math.min(T.uMax * unit, lim);
     return {
       tier: i, key: T.key,
       hands: T.hMin === T.hMax ? String(T.hMin) : T.hMin + '–' + T.hMax,
       units: T.uMin === T.uMax ? String(T.uMin) : T.uMin + '–' + T.uMax,
-      amount: T.uMin === T.uMax ? fmtMoney(T.uMin * unit) : fmtMoney(T.uMin * unit) + '–' + fmtMoney(T.uMax * unit),
-      totalMin: T.hMin * T.uMin * unit,
-      totalMax: T.hMax * T.uMax * unit,
+      amount: aMin === aMax ? fmtMoney(aMin) : fmtMoney(aMin) + '–' + fmtMoney(aMax),
+      capped: T.uMax * unit > lim,
+      totalMin: T.hMin * aMin,
+      totalMax: T.hMax * aMax,
       leave: tc <= -1
     };
+  }
+
+  // 整靴检测：一靴 6 副牌里 小牌(2–6) 120 张、中牌(7–9) 72 张、大牌(10–A) 120 张。
+  // over：已见某类牌超过上限 → 游戏必定中途洗过牌（确定结论）。
+  // z：有限牌靴下流水数的标准分；|z| ≥ 3 且已发过半 → 疑似每局洗牌/连续洗牌（统计迹象）。
+  var SHOE_LIMIT = { low: 120, neu: 72, high: 120 };
+  function shoeCheck(low, neu, high) {
+    var over = [];
+    if (low > SHOE_LIMIT.low) over.push('小牌');
+    if (neu > SHOE_LIMIT.neu) over.push('中牌');
+    if (high > SHOE_LIMIT.high) over.push('大牌');
+    var n = low + neu + high, N = TOTAL_CARDS, rc = low - high, z = null;
+    if (n >= N / 2 && n < N) {
+      var varPerCard = (SHOE_LIMIT.low + SHOE_LIMIT.high) / N; // 每张牌 Hi-Lo 值的方差（均值为 0）
+      var sd = Math.sqrt(n * varPerCard * (N - n) / (N - 1));  // 不放回抽样的有限总体修正
+      z = Math.round(rc / sd * 10) / 10;
+      if (z === 0) z = 0;
+    }
+    return { over: over, z: z, suspect: z !== null && Math.abs(z) >= 3 };
   }
 
   function trim(x) { return String(Number(x.toFixed(2))); }
@@ -412,7 +454,8 @@ var BJ = (function () {
     TOTAL_CARDS: TOTAL_CARDS, TIERS: TIERS,
     cardValue: cardValue, hilo: hilo, decksLeft: decksLeft, trueCount: trueCount,
     handValue: handValue, decide: decide, insurance: insurance,
-    betTierIndex: betTierIndex, betAdvice: betAdvice, fmtMoney: fmtMoney, parseMoney: parseMoney
+    betTierIndex: betTierIndex, betAdvice: betAdvice, fmtMoney: fmtMoney, parseMoney: parseMoney,
+    SHOE_LIMIT: SHOE_LIMIT, shoeCheck: shoeCheck
   };
 })();
 if (typeof module !== 'undefined') module.exports = BJ;
@@ -428,8 +471,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
   var ACT_TEXT = { H: '要牌', S: '停牌', D: '加倍', P: '分牌', BUST: '爆牌', BJ: 'Blackjack!' };
   var MAX_HANDS = 3;
 
-  function fresh(unit) {
-    return { log: [], hand: [], dealer: null, pending: [], hands: 1, mode: 'hand', unit: unit || 5e7 };
+  function fresh(unit, cap) {
+    return { log: [], hand: [], dealer: null, pending: [], hands: 1, mode: 'hand', unit: unit || 5e7, cap: cap || 1e9 };
   }
   function load() {
     try {
@@ -438,6 +481,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
         if (!Array.isArray(s.pending)) s.pending = [];
         if (!s.hands) s.hands = 1;
         if (!(s.unit > 0)) s.unit = 5e7;
+        if (!(s.cap > 0)) s.cap = 1e9;
         if (s.mode !== 'other') s.mode = 'hand';
         return s;
       }
@@ -447,13 +491,20 @@ if (typeof module !== 'undefined') module.exports = BJ;
   var S = load();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  // 每一步记录：计数增量 d、张数增量 n、动作前的界面快照 s（撤销时整体恢复）
+  // 每一步记录：计数增量 d、张数增量 n、分类增量 c=[小牌,中牌,大牌]、动作前的界面快照 s（撤销时整体恢复）
   function snap() { return { hand: S.hand.slice(), dealer: S.dealer, pending: S.pending.slice(), hands: S.hands }; }
-  function record(d, n) { S.log.push({ d: d, n: n, s: snap() }); }
+  function cat(h, sgn) { return h > 0 ? [sgn, 0, 0] : h === 0 ? [0, sgn, 0] : [0, 0, sgn]; }
+  function addCat(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+  function record(d, n, c) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: snap() }); }
   function totals() {
-    var rc = 0, dealt = 0;
-    for (var i = 0; i < S.log.length; i++) { rc += S.log[i].d; dealt += S.log[i].n; }
-    return { rc: rc, dealt: dealt };
+    var rc = 0, dealt = 0, low = 0, neu = 0, high = 0;
+    for (var i = 0; i < S.log.length; i++) {
+      var e = S.log[i];
+      rc += e.d; dealt += e.n;
+      var c = e.c || (e.n === 1 ? cat(e.d, 1) : [0, 0, 0]); // 兼容旧数据
+      low += c[0]; neu += c[1]; high += c[2];
+    }
+    return { rc: rc, dealt: dealt, low: low, neu: neu, high: high };
   }
   function buzz() { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }
   function upVal(up) { return up === 11 ? 1 : up; }
@@ -461,22 +512,23 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function $(id) { return document.getElementById(id); }
 
   // ---------- 动作 ----------
-  function countOnly(d) { record(d, 1); }
+  function countOnly(d) { record(d, 1, cat(d, 1)); }
   function tapCard(face) {
-    var v = BJ.cardValue(face);
-    record(BJ.hilo(v), 1);
+    var h = BJ.hilo(BJ.cardValue(face));
+    record(h, 1, cat(h, 1));
     if (S.mode === 'hand') S.hand.push(face);
   }
   function tapDealer(up) {
-    var v = upVal(up);
+    var h = BJ.hilo(upVal(up));
     if (S.dealer === up) {            // 再点一次 = 取消
-      record(-BJ.hilo(v), -1);
+      record(-h, -1, cat(h, -1));
       S.dealer = null;
     } else if (S.dealer == null) {
-      record(BJ.hilo(v), 1);
+      record(h, 1, cat(h, 1));
       S.dealer = up;
     } else {                          // 改选 = 更正，不多算张数
-      record(BJ.hilo(v) - BJ.hilo(upVal(S.dealer)), 0);
+      var old = BJ.hilo(upVal(S.dealer));
+      record(h - old, 0, addCat(cat(h, 1), cat(old, -1)));
       S.dealer = up;
     }
   }
@@ -528,19 +580,38 @@ if (typeof module !== 'undefined') module.exports = BJ;
     $('undo').disabled = S.log.length === 0;
 
     // 下注
-    var b = BJ.betAdvice(tc, S.unit);
+    var b = BJ.betAdvice(tc, S.unit, S.cap);
     var bet = $('bet');
     if (b.leave) {
       bet.className = 'bet alarm';
       $('bet1').textContent = '⚠ 建议换桌重新洗牌';
-      $('bet2').textContent = '若继续：1手 × ' + BJ.fmtMoney(S.unit);
+      $('bet2').textContent = '若继续：1手 × ' + BJ.fmtMoney(Math.min(S.unit, S.cap));
     } else {
       bet.className = 'bet';
       $('bet1').textContent = b.hands + '手 × ' + b.amount;
-      $('bet2').textContent = '下一局 · ' + b.units + '单位/手 · 合计 ' +
+      $('bet2').textContent = (b.capped ? '已按上限封顶 · ' : '下一局 · ' + b.units + '单位/手 · ') + '合计 ' +
         (b.totalMin === b.totalMax ? BJ.fmtMoney(b.totalMin) : BJ.fmtMoney(b.totalMin) + '–' + BJ.fmtMoney(b.totalMax));
     }
     renderTiers(b.tier);
+
+    // 整靴检测
+    var sc = BJ.shoeCheck(t.low, t.neu, t.high);
+    var al = $('shoeAlert');
+    if (sc.over.length) {
+      al.className = 'shoealert';
+      al.textContent = '⚠ ' + sc.over.join('、') + '已超一靴上限：游戏中途洗过牌，计数无效，请点洗牌/换桌';
+    } else if (sc.suspect) {
+      al.className = 'shoealert soft';
+      al.textContent = '⚠ 流水数对整靴来说偏离过大（z=' + sc.z + '）：游戏可能不是整靴发牌，算牌或无效';
+    } else {
+      al.className = 'shoealert hidden';
+      al.textContent = '';
+    }
+    $('shoeStat').innerHTML =
+      '已见 小牌 <b>' + t.low + '</b>/' + BJ.SHOE_LIMIT.low +
+      ' · 中牌 <b>' + t.neu + '</b>/' + BJ.SHOE_LIMIT.neu +
+      ' · 大牌 <b>' + t.high + '</b>/' + BJ.SHOE_LIMIT.high +
+      (sc.z !== null ? ' · z=' + sc.z : '');
 
     // 庄家
     var dbtns = $('dealerRow').children;
@@ -627,17 +698,21 @@ if (typeof module !== 'undefined') module.exports = BJ;
     }
   }
 
-  var lastTier = -1, lastUnit = -1;
+  var lastKey = '';
   function renderTiers(cur) {
-    if (cur === lastTier && S.unit === lastUnit) return;
-    lastTier = cur; lastUnit = S.unit;
+    var k = cur + '|' + S.unit + '|' + S.cap;
+    if (k === lastKey) return;
+    lastKey = k;
     var rows = BJ.TIERS.map(function (T, i) {
-      var amt = T.uMin === T.uMax ? BJ.fmtMoney(T.uMin * S.unit) : BJ.fmtMoney(T.uMin * S.unit) + '–' + BJ.fmtMoney(T.uMax * S.unit);
+      var lo = Math.min(T.uMin * S.unit, S.cap), hi = Math.min(T.uMax * S.unit, S.cap);
+      var amt = lo === hi ? BJ.fmtMoney(lo) : BJ.fmtMoney(lo) + '–' + BJ.fmtMoney(hi);
+      if (T.uMax * S.unit > S.cap) amt += '（封顶）';
       var hands = T.hMin === T.hMax ? T.hMin : T.hMin + '–' + T.hMax;
       return '<tr' + (i === cur ? ' class="cur"' : '') + '><td>真数 ' + T.key + '</td><td>' + hands + '手</td><td>× ' + amt + '</td></tr>';
     });
     $('tiers').innerHTML = rows.join('');
     if (document.activeElement !== $('unitInput')) $('unitInput').value = BJ.fmtMoney(S.unit);
+    if (document.activeElement !== $('capInput')) $('capInput').value = BJ.fmtMoney(S.cap);
   }
 
   // ---------- 构建按钮 ----------
@@ -685,19 +760,23 @@ if (typeof module !== 'undefined') module.exports = BJ;
       return;
     }
     disarm();
-    S = fresh(S.unit);
+    S = fresh(S.unit, S.cap);
     buzz(); save(); render();
   });
 
-  function saveUnit() {
-    var v = BJ.parseMoney($('unitInput').value);
-    if (v > 0) { S.unit = v; save(); }
-    $('unitInput').value = BJ.fmtMoney(S.unit);
-    $('unitInput').blur();
-    lastTier = -1; render();
+  function moneySetting(inputId, btnId, field) {
+    function commit() {
+      var v = BJ.parseMoney($(inputId).value);
+      if (v > 0) { S[field] = v; save(); }
+      $(inputId).value = BJ.fmtMoney(S[field]);
+      $(inputId).blur();
+      lastKey = ''; render();
+    }
+    $(btnId).addEventListener('click', commit);
+    $(inputId).addEventListener('keydown', function (e) { if (e.key === 'Enter') commit(); });
   }
-  $('unitSave').addEventListener('click', saveUnit);
-  $('unitInput').addEventListener('keydown', function (e) { if (e.key === 'Enter') saveUnit(); });
+  moneySetting('unitInput', 'unitSave', 'unit');
+  moneySetting('capInput', 'capSave', 'cap');
 
   // 双击缩放已由 touch-action: manipulation 禁止（不拦截 touchend，否则快速连点会丢点击）；
   // iOS Safari 会忽略 user-scalable=no，这里再拦截双指缩放手势

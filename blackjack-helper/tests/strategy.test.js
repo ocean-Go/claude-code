@@ -221,5 +221,25 @@ check('解析 1亿', BJ.parseMoney('1亿'), 1e8);
 check('解析 纯数字', BJ.parseMoney('100,000,000'), 1e8);
 check('解析 非法', Number.isNaN(BJ.parseMoney('abc')), true);
 
+// ================= 单手上限 =================
+const capped = (tc, unit, cap) => { const b = BJ.betAdvice(tc, unit, cap); return [b.amount, b.capped, b.totalMax]; };
+check('上限 未触及', capped(5, 5e7, 1e9), ['300M–400M', false, 1.2e9]);
+check('上限 部分封顶', capped(5, 1.5e8, 1e9), ['900M–1B', true, 3e9]);
+check('上限 全部封顶', capped(5, 2e8, 1e9), ['1B', true, 3e9]);
+check('上限 刚好等于', capped(4, 2.5e8, 1e9), ['1B', false, 3e9]);
+check('上限 省略=不封顶', capped(5, 2e8), ['1.2B–1.6B', false, 4.8e9]);
+
+// ================= 整靴检测 =================
+const shoe = (l, m, h) => { const r = BJ.shoeCheck(l, m, h); return [r.over, r.z, r.suspect]; };
+check('整靴 刚好上限', shoe(120, 72, 120), [[], null, false]);
+check('整靴 小牌超', shoe(121, 0, 0)[0], ['小牌']);
+check('整靴 中牌/大牌超', shoe(0, 73, 121)[0], ['中牌', '大牌']);
+check('整靴 未过半不算z', shoe(50, 30, 50), [[], null, false]);
+check('整靴 过半均衡', shoe(60, 36, 60), [[], 0, false]);
+// n=260 时有限牌靴 SD≈5.78：RC +18 → z 3.1（可疑），RC +17 → z 2.9（正常）
+check('整靴 z=3.1 可疑', shoe(109, 60, 91), [[], 3.1, true]);
+check('整靴 z=2.9 正常', shoe(108, 61, 91), [[], 2.9, false]);
+check('整靴 负向可疑', shoe(91, 60, 109), [[], -3.1, true]);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
