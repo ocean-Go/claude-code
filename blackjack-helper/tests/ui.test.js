@@ -305,11 +305,15 @@ function check(name, got, want) {
   await page.click('#settleBtn');
   // 跳入跳出观望局不记战绩
   await page.click('#shuffle'); await page.click('#shuffle');
-  check('洗牌后提示可撤销', (await txt('#toast')).includes('点撤销可恢复'), true);
+  check('洗牌后提示条有「恢复」', await txt('#toast button'), '恢复');
   const beforeShuffle = await page.evaluate(() => JSON.parse(localStorage.getItem('bj-helper-v2')).stash.log.length);
-  check('洗牌只清计数', (await stats())[1], '0');
-  await page.click('#undo');
-  check('撤销洗牌恢复计数', await logLen(), beforeShuffle);
+  check('洗牌只清计数', [(await stats())[1], await disabled('#undo')], ['0', true]);
+  await page.click('#toast button');
+  check('点「恢复」找回洗牌前计数', await logLen(), beforeShuffle);
+  // 新牌靴里多按一次撤销，不会把旧牌靴的计数带回来
+  await page.click('#shuffle'); await page.click('#shuffle');
+  await page.click('[data-count="0"]'); await page.click('#undo');
+  check('撤销到底不恢复旧牌靴（撤销键变灰）', [(await stats())[1], await disabled('#undo')], ['0', true]);
   await page.click('#shuffle'); await page.click('#shuffle');
   await page.selectOption('#betStrat', 'wong');
   const s2 = await session();
