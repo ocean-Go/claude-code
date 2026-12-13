@@ -241,6 +241,98 @@ check('整靴 z=3.1 可疑', shoe(109, 60, 91), [[], 3.1, true]);
 check('整靴 z=2.9 正常', shoe(108, 61, 91), [[], 2.9, false]);
 check('整靴 负向可疑', shoe(91, 60, 109), [[], -3.1, true]);
 
+// ================= 庄家点数 =================
+const dh = (up, f) => { const d = BJ.dealerHand(up, f); return [d.total, d.soft, d.bj, d.bust, d.done]; };
+check('庄家 只有明牌', dh(10, []), [10, false, false, false, false]);
+check('庄家 A+K = BJ', dh(11, ['K']), [21, true, true, false, true]);
+check('庄家 软17 停（S17）', dh(11, ['6']), [17, true, false, false, true]);
+check('庄家 16 继续', dh(10, ['6']), [16, false, false, false, false]);
+check('庄家 爆牌', dh(10, ['6', 'Q']), [26, false, false, true, true]);
+check('庄家 三张21 不是BJ', dh(7, ['7', '7']), [21, false, false, false, true]);
+
+// ================= 本局结算 =================
+const H = (cards, o) => Object.assign({ cards: cards, dbl: false, split: false }, o || {});
+const st = (up, dealer, hands, o) => BJ.settle(Object.assign({ up: up, dealer: dealer, hands: hands, ins: false, stake: 100 }, o || {}));
+const sres = r => [r.ready, r.hands.map(x => x && x.o), r.net];
+check('结算 赢', sres(st(10, ['7'], [H(['10', '9'])])), [true, ['win'], 100]);
+check('结算 输', sres(st(10, ['9'], [H(['10', '8'])])), [true, ['lose'], -100]);
+check('结算 平', sres(st(10, ['8'], [H(['10', '8'])])), [true, ['push'], 0]);
+check('结算 庄家爆', sres(st(6, ['10', '9'], [H(['10', '2'])])), [true, ['win'], 100]);
+check('结算 我爆（庄家没打完也算）', sres(st(6, [], [H(['10', '6', 'K'])])), [true, ['bust'], -100]);
+check('结算 加倍赢 ×2', sres(st(6, ['10', '2'], [H(['5', '6', '9'], { dbl: true })])), [true, ['win'], 200]);
+check('结算 加倍输 ×2', sres(st(10, ['10'], [H(['5', '6', '2'], { dbl: true })])), [true, ['lose'], -200]);
+check('结算 BJ 3:2（明牌6，立刻赔）', sres(st(6, [], [H(['A', 'K'])])), [true, ['bj'], 150]);
+check('结算 BJ 明牌10 等底牌', st(10, [], [H(['A', 'K'])]).ready, false);
+check('结算 BJ 明牌10 底牌7', sres(st(10, ['7'], [H(['A', 'K'])])), [true, ['bj'], 150]);
+check('结算 庄家BJ 我输1注', sres(st(11, ['K'], [H(['10', '9'])])), [true, ['lose'], -100]);
+check('结算 双方BJ 平', sres(st(10, ['A'], [H(['A', 'Q'])])), [true, ['push'], 0]);
+check('结算 分牌21 不是BJ', sres(st(10, ['7'], [H(['A', 'K'], { split: true }), H(['A', '5'], { split: true })])),
+  [true, ['win', 'lose'], 0]);
+check('结算 庄家没到17 不结算', st(10, ['5'], [H(['10', '9'])]).ready, false);
+check('结算 手牌不足两张 不结算', st(10, ['7'], [H(['10', '9']), H(['8'])]).ready, false);
+check('结算 没选明牌', st(0, [], [H(['10', '9'])]).ready, false);
+check('结算 两手一赢一输', sres(st(10, ['8'], [H(['10', '9']), H(['10', '7'])])), [true, ['win', 'lose'], 0]);
+// 保险：半注，赔 2:1
+check('保险 庄家BJ：保险赢 +1注，主注输', [st(11, ['K'], [H(['10', '9'])], { ins: true }).insNet, st(11, ['K'], [H(['10', '9'])], { ins: true }).net], [100, 0]);
+check('保险 庄家没BJ：输半注', [st(11, ['7'], [H(['10', '9'])], { ins: true }).insNet, st(11, ['7'], [H(['10', '9'])], { ins: true }).net], [-50, 50]);
+check('保险 只看明牌不结算', st(11, [], [H(['10', '9'])], { ins: true }).ready, false);
+check('保险 两个位置×2', st(11, ['7'], [H(['10', '9']), H(['10', '8'])], { ins: true }).insNet, -100);
+check('保险 分牌后仍算 1 个位置', st(11, ['7', '10'], [H(['8', '10'], { split: true }), H(['8', '9'], { split: true })], { ins: true }).insNet, -50);
+check('保险 1 个位置 + 1 个分牌位置', st(11, ['7', '10'], [H(['10', '9']), H(['8', '10'], { split: true }), H(['8', '9'], { split: true })], { ins: true }).insNet, -100);
+check('保险 明牌不是A 不算', st(10, ['7'], [H(['10', '9'])], { ins: true }).insNet, 0);
+
+// ================= 下注策略 =================
+check('优势 真数0', BJ.edgeAt(0), -0.4);
+check('优势 真数+2', BJ.edgeAt(2), 0.6);
+check('策略列表 id 唯一', new Set(BJ.BET_STRATS.map(x => x.id)).size, BJ.BET_STRATS.length);
+check('策略 未知id 回到默认', BJ.betStrat('nope').id, 'tiers');
+const plan = (id, tc, o) => BJ.betPlan(id, Object.assign({ tc: tc, unit: 5e7, cap: 1e9, bankroll: 5e9, outcomes: [] }, o || {}));
+const pu = p => [p.hMin, p.hMax, p.uMin, p.uMax, p.sit, p.leave];
+check('原定档位 +2 = 2手×1.5', pu(plan('tiers', 2)), [2, 2, 1.5, 1.5, false, false]);
+check('原定档位 -1 建议换桌', plan('tiers', -1).leave, true);
+check('原定档位 和 betAdvice 一致', plan('tiers', 5).totalMax, BJ.betAdvice(5, 5e7, 1e9).totalMax);
+// 1-12 梯度：真数 ≤+1 → 1，+2 → 2，+3 → 4，+4 → 6，+5 → 8，≥+6 → 12
+check('梯度 +1.9 = 1', plan('ramp', 1.9).uMax, 1);
+check('梯度 +2 = 2', plan('ramp', 2).uMax, 2);
+check('梯度 +3 = 4', plan('ramp', 3).uMax, 4);
+check('梯度 +5.9 = 8', plan('ramp', 5.9).uMax, 8);
+check('梯度 +6 = 12', plan('ramp', 6).uMax, 12);
+check('梯度 -3 仍坐着打 1 单位', pu(plan('ramp', -3)), [1, 1, 1, 1, false, true]);
+check('梯度 只开 1 手', plan('ramp', 8).hMax, 1);
+check('梯度 封顶', [plan('ramp', 6, { unit: 1e8 }).perHand, plan('ramp', 6, { unit: 1e8 }).capped], [1e9, true]);
+check('跳入跳出 +0.9 观望', [plan('wong', 0.9).sit, plan('wong', 0.9).totalMax], [true, 0]);
+check('跳入跳出 +1 下 1 单位', [plan('wong', 1).sit, plan('wong', 1).uMax], [false, 1]);
+check('跳入跳出 +4 = 6', plan('wong', 4).uMax, 6);
+// 半凯利：优势 e，本金 B，下注 = B·e/1.32/2，按 0.5 单位取整，最少 1 单位
+check('半凯利 没优势 = 1 单位', plan('kelly', 0).uMax, 1);
+check('半凯利 +2：5B×0.6%/1.32/2 = 11.36M → 1 单位', plan('kelly', 2).uMax, 1);
+check('半凯利 +6：5B×2.6%/1.32/2 = 49.2M → 1 单位（不到 1 按 1）', plan('kelly', 6).uMax, 1);
+check('半凯利 本金 50B +6 → 9.5 单位', plan('kelly', 6, { bankroll: 5e10 }).uMax, 9.5);
+check('半凯利 本金 500B +6 不超上限', [plan('kelly', 6, { bankroll: 5e11 }).uMax, plan('kelly', 6, { bankroll: 5e11 }).perHand], [98, 1e9]);
+check('平注 永远 1 单位', [plan('flat', 6).uMax, plan('flat', -3).leave], [1, false]);
+check('加码法 不建议换桌', plan('martingale', -3).leave, false);
+const pg = (id, o, max) => BJ.progUnits(id, o.split(''), max || 20).u;
+check('马丁 输输输 = 8', pg('martingale', 'LLL'), 8);
+check('马丁 赢了回 1', pg('martingale', 'LLLW'), 1);
+check('马丁 平局不变', pg('martingale', 'LLP'), 4);
+check('马丁 超上限重置', pg('martingale', 'LLLLL', 20), 1);
+check('帕罗利 赢赢 = 4', pg('paroli', 'WW'), 4);
+check('帕罗利 三连胜收手', pg('paroli', 'WWW'), 1);
+check('帕罗利 输回 1', pg('paroli', 'WWL'), 1);
+check('1-3-2-6 序列', ['', 'W', 'WW', 'WWW', 'WWWW', 'WL'].map(o => pg('p1326', o)), [1, 3, 2, 6, 1, 1]);
+check('达朗贝尔 输输赢', pg('dalembert', 'LLW'), 2);
+check('达朗贝尔 最少 1', pg('dalembert', 'WWW'), 1);
+check('斐波那契 输4次 = 5', pg('fibonacci', 'LLLL'), 5);
+check('斐波那契 赢退两步', pg('fibonacci', 'LLLLW'), 2);
+// 奥斯卡：输注不变，赢 +1，但不超过本轮差额；到 +1 重开
+check('奥斯卡 赢一局就重开', pg('oscar', 'W'), 1);
+check('奥斯卡 输输 仍 1', pg('oscar', 'LL'), 1);
+check('奥斯卡 输输赢 = 2', pg('oscar', 'LLW'), 2);
+check('奥斯卡 输输赢赢 = 重开 1', pg('oscar', 'LLWW'), 1);
+check('奥斯卡 输3赢1 = 2（差 +2 再赢 2 就够）', pg('oscar', 'LLLW'), 2);
+check('加码法 封顶到上限', BJ.progUnits('dalembert', 'LLLLLLLL'.split(''), 5).u, 5);
+check('加码法 用历史回放', plan('martingale', 0, { outcomes: ['L', 'L'] }).uMax, 4);
+
 // ================= 版本号 / 更新日志一致性 =================
 const mm = /<script id="meta">([\s\S]*?)<\/script>/.exec(html);
 const mctx = { module: { exports: {} } };

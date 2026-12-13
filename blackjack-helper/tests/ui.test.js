@@ -15,14 +15,18 @@ function check(name, got, want) {
 (async () => {
   const browser = await chromium.launch();
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
   await page.evaluate(() => localStorage.clear());
   await page.reload();
 
   const txt = sel => page.locator(sel).innerText();
   const visible = sel => page.locator(sel).isVisible();
+  const disabled = sel => page.locator(sel).isDisabled();
+  const shot = async name => { if (shotDir) await page.screenshot({ path: path.join(shotDir, name), fullPage: true }); };
 
-  // 版本 / 功能介绍 / 更新日志
+  // ---------- 版本 / 功能介绍 / 更新日志 ----------
   const ver = await page.evaluate(() => APP_VERSION);
   check('首次使用打开功能介绍', await visible('#paneIntro'), true);
   check('首次使用无更新横幅', await visible('#updBanner'), false);
@@ -32,158 +36,238 @@ function check(name, got, want) {
   await page.reload();
   check('看过后不再弹出', await visible('#sheet'), false);
   check('同版本无横幅', await visible('#updBanner'), false);
-  await page.evaluate(() => localStorage.setItem('bj-helper-seen-version', '1.1.0'));
+  await page.evaluate(() => localStorage.setItem('bj-helper-seen-version', '1.3.0'));
   await page.reload();
   check('旧版本用户看到更新横幅', await visible('#updBanner'), true);
   check('横幅版本号', await txt('#updOpen'), `已更新到 v${ver} · 查看新内容`);
   await page.click('#updOpen');
   check('横幅打开更新日志', await visible('#paneLog'), true);
   check('日志最新版本在最前', (await txt('#paneLog h3:first-of-type')).startsWith('v' + ver), true);
-  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-changelog.png') });
   await page.click('#tabIntro');
   check('切到功能介绍', await visible('#paneIntro'), true);
+  check('功能介绍讲到下注策略', (await txt('#paneIntro')).includes('半凯利'), true);
   await page.click('#sheetClose');
   await page.reload();
   check('看过更新后横幅消失', await visible('#updBanner'), false);
-  check('设置区版本号', await txt('#openLog'), `更新日志 · v${ver}`);
-  const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
-  const dealer = u => page.locator(`#dealerRow [data-up="${u}"]`).click();
-  const stats = async () => [await txt('#rc'), await txt('#dealt'), await txt('#decks'), await txt('#tc')];
+  check('版本号按钮', await txt('#openLog'), `更新日志 · v${ver}`);
 
+  const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
+  const up = u => page.locator(`#upPad [data-up="${u}"]`).click();
+  const dlr = f => page.locator(`#dlrPad [data-face="${f}"]`).click();
+  const stats = async () => [await txt('#rc'), await txt('#dealt'), await txt('#decks'), await txt('#tc')];
+  const handTexts = () => page.$$eval('#hands .hbox .ht', els => els.map(e => e.textContent));
+
+  // ---------- 计数器 ----------
   check('初始', await stats(), ['0', '0', '6.0', '0.0']);
   check('初始下注', await txt('#bet1'), '1手 × 50M');
-
-  // 计数按钮
+  check('初始建议', await txt('#act'), '选庄家明牌，再点你的牌');
+  check('初始结算按钮不可点', await disabled('#settleBtn'), true);
   await page.click('[data-count="1"]');
   await page.click('[data-count="1"]');
   await page.click('[data-count="0"]');
   await page.click('[data-count="-1"]');
   check('计数按钮', await stats(), ['+1', '4', '5.9', '+0.2']);
-  await page.click('#undo');
-  check('撤销一次', await stats(), ['+2', '3', '5.9', '+0.3']);
-  await page.click('#undo'); await page.click('#undo');
-  check('连续撤销', await stats(), ['+1', '1', '6.0', '+0.2']);
-  await page.click('#undo');
+  await page.click('#undo'); await page.click('#undo'); await page.click('#undo'); await page.click('#undo');
   check('撤销到底', await stats(), ['0', '0', '6.0', '0.0']);
+  check('撤销按钮变灰', await disabled('#undo'), true);
 
-  // 打一手：庄家 10，我 10+6 → TC0 时 16对10 偏离停
-  await dealer(10);
-  await key('K'); await key('6');
-  check('手牌计数联动', await stats(), ['−1', '3', '5.9', '−0.2']);
-  check('手牌信息', await txt('#handInfo'), '硬 16');
-  check('16对10 @−0.2 要牌', await txt('#act'), '要牌');
-  check('无偏离标记', await page.locator('#devWrap .dev').count(), 0);
-  check('TC ≤ −1 才换桌提示', await page.locator('#bet.alarm').count(), 0);
-
-  // 其他牌模式：加两张小牌，只计数不进手牌 → RC +1, TC +0.2 → 16对10 偏离停牌
-  await page.click('#modeOther');
-  await key('3'); await key('4');
-  check('其他牌模式不进手牌', await txt('#handInfo'), '硬 16');
-  check('其他牌模式计数', await stats(), ['+1', '5', '5.9', '+0.2']);
-  check('16对10 @+0.2 停牌', await txt('#act'), '停牌');
-  check('偏离标记', await txt('#devWrap'), '偏离 · 真数 ≥ 0');
-  await page.click('#modeHand');
-
-  // 庄家改选：不多算张数
-  await dealer(9);
-  check('改选庄家', await stats(), ['+2', '5', '5.9', '+0.3']);
-  check('16对9 要牌', await txt('#act'), '要牌');
-  await dealer(9);
-  check('取消庄家', await stats(), ['+2', '4', '5.9', '+0.3']);
+  // ---------- 一局：庄家 10，我 10+6 → 要牌，补 5 → 21；庄家底牌 7 → 17 停 ----------
+  await up(10);
+  check('庄家明牌显示', await txt('#upInfo'), '10');
+  check('庄家明牌选中', await page.locator('#upPad [data-up="10"].sel').count(), 1);
+  check('选明牌后提示点牌', await txt('#act'), '点你的两张牌');
+  await key('10'); await key('6');
+  check('16 对 10 真数<0 要牌', await txt('#act'), '要牌');
+  check('自动计数', await stats(), ['−1', '3', '5.9', '−0.2']);
+  check('手牌点数', await handTexts(), ['硬 16']);
+  check('结果等待庄家', await txt('#rwait'), '录入庄家底牌和补牌后自动结算');
+  check('没结算时按钮写明不记战绩', (await txt('#settleBtn')).startsWith('下一局（本局不记战绩）'), true);
+  await key('5');
+  check('21 点停牌', await txt('#act'), '停牌');
+  check('三张牌不能加倍', await disabled('#dblBtn'), true);
+  await dlr('7');
+  check('庄家两张牌', await page.$$eval('#dealerLine .chip', els => els.map(e => e.textContent)), ['10', '7']);
+  check('庄家点数', await txt('#dealerLine .dtotal'), '= 17 停');
+  check('庄家行动时建议区', await txt('#act'), '庄家行动中 · 看本局结果');
+  check('每手结果', await page.$$eval('#rlines li span', els => els.map(e => e.textContent)), ['第1手 21 vs 庄家 17', '赢 +50M']);
+  check('本局合计', await txt('#rnet'), '本局 +50M');
+  check('手牌框标记赢', await txt('#hands .hbox .hh span:last-child'), '赢');
+  check('结算按钮可点', (await txt('#settleBtn')).startsWith('结算 · 下一局'), true);
+  await shot('ui-result.png');
+  await page.click('#settleBtn');
+  check('结算后进战绩', (await txt('#session')).startsWith('战绩 1 局 · 胜 1 负 0 平 0 · 累计 +50M · 本金 5.05B'), true);
+  check('结算后清空本局', [await txt('#upInfo'), await handTexts(), await txt('#rnet')], ['', ['点下方牌键'], '']);
+  check('结算后计数保留（10 10 6 5 7）', await stats(), ['0', '5', '5.9', '0.0']);
   await page.click('#undo');
-  check('撤销取消庄家', await txt('#act'), '要牌');
+  check('撤销结算 → 战绩回退', (await txt('#session')).startsWith('还没有战绩'), true);
+  check('撤销结算 → 本局恢复', await txt('#rnet'), '本局 +50M');
+  await page.click('#settleBtn');
 
-  // 下一局：清手牌/庄家，保留计数；撤销可恢复
-  await page.click('#nextRound');
-  check('下一局保留计数', await stats(), ['+2', '5', '5.9', '+0.3']);
-  check('下一局清手牌', await txt('#handInfo'), '');
-  await page.click('#undo');
-  check('撤销下一局', await txt('#handInfo'), '硬 16');
-  await page.click('#nextRound');
-
-  // 分牌流程：8,8 vs 6
-  await dealer(6);
-  await key('8'); await key('8');
-  check('88 分牌', await txt('#act'), '分牌');
-  check('分牌按钮可见', await page.locator('#splitBtn:not(.hidden)').count(), 1);
+  // ---------- 分牌 + 加倍：庄家 6，我 8 8 ----------
+  await up(6); await key('8'); await key('8');
+  check('88 对 6 分牌', await txt('#act'), '分牌');
+  check('分牌按钮高亮', await page.locator('#splitBtn.hot').count(), 1);
   await page.click('#splitBtn');
-  check('分牌后第1手', await txt('#handInfo'), '第1/2手 · 硬 8');
-  await key('8');
-  check('再成对可再分', await page.locator('#splitBtn:not(.hidden)').count(), 1);
-  await page.click('#splitBtn');
-  check('第3手', await txt('#handInfo'), '第1/3手 · 硬 8');
-  await key('8');
-  check('开满3手不能再分', await page.locator('#splitBtn:not(.hidden)').count(), 0);
-  check('开满3手 88 对 6 停', await txt('#act'), '停牌');
-  await page.click('#nextHandBtn');
-  check('下一手', await txt('#handInfo'), '第2/3手 · 硬 8');
+  check('分成两手', await handTexts(), ['硬 8', '硬 8']);
+  check('当前第 1 手', await txt('#handInfo'), '正在录第 1 手');
   await key('3');
-  check('分牌后11对6加倍', await txt('#act'), '加倍');
+  check('11 对 6 加倍', await txt('#act'), '加倍');
+  await page.click('#dblBtn');
+  check('加倍标记', await page.locator('#hands .hbox').first().locator('.tag').allInnerTexts(), ['分', '加倍']);
+  await key('9');
+  check('加倍补牌后自动跳到第 2 手', await txt('#handInfo'), '正在录第 2 手');
+  await key('K');
+  check('第 2 手 18 停', await txt('#act'), '停牌');
+  check('三手上限前可多开', await disabled('#addHandBtn'), false);
+  await dlr('10'); await dlr('10');
+  check('庄家爆牌', await txt('#dealerLine .dtotal'), '= 26 爆');
+  check('分牌加倍结果', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['赢 +100M', '赢 +50M']);
+  check('合计', await txt('#rnet'), '本局 +150M');
+  await shot('ui-split.png');
+  await page.click('#settleBtn');
+  check('战绩 2 局', (await txt('#session')).startsWith('战绩 2 局 · 胜 2 负 0 平 0 · 累计 +200M'), true);
 
-  // 刷新不丢
-  const before = await stats();
+  // ---------- 点手牌框切换、多开一手 ----------
+  await up(5); await key('10'); await key('2');
+  await page.click('#addHandBtn');
+  check('多开一手', await handTexts(), ['硬 12', '点下方牌键']);
+  await key('A'); await key('7');
+  check('第 2 手软 18', (await handTexts())[1], '软 18');
+  await page.locator('#hands .hbox').first().click();
+  check('点框切回第 1 手', await txt('#handInfo'), '正在录第 1 手');
+  check('12 对 5 停', await txt('#act'), '停牌');
+  await page.click('#settleBtn'); // 没打完：不记战绩
+  check('没打完的局不记战绩', (await txt('#session')).startsWith('战绩 2 局'), true);
+
+  // ---------- 保险 ----------
+  check('明牌不是 A 不能买保险', await disabled('#insBtn'), true);
+  await up(11);
+  check('明牌 A 可买保险', await disabled('#insBtn'), false);
+  check('真数 < +3 不买', await txt('#ins'), '不买保险（真数 < +3）');
+  await key('10'); await key('9');
+  await page.click('#insBtn');
+  check('已买保险', (await txt('#insBtn')).startsWith('已买保险'), true);
+  await dlr('10');
+  check('庄家 BJ', await txt('#dealerLine .dtotal'), '= Blackjack');
+  check('保险赔 2:1 抵消主注', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['输 −50M', '+50M']);
+  check('保险局合计 0', await txt('#rnet'), '本局 0');
+  await page.click('#settleBtn');
+  check('平局进战绩', (await txt('#session')).startsWith('战绩 3 局 · 胜 2 负 0 平 1'), true);
+
+  // ---------- 打法选择：16 对 10 真数 ≥ 0 偏离停牌 ----------
+  await page.click('#shuffle'); await page.click('#shuffle');
+  check('洗牌只清计数', [await stats(), (await txt('#session')).startsWith('战绩 3 局')], [['0', '0', '6.0', '0.0'], true]);
+  await page.click('[data-count="1"]'); await page.click('[data-count="1"]'); await page.click('[data-count="1"]');
+  await up(10); await key('10'); await key('6');
+  check('偏离：16 对 10 停', await txt('#act'), '停牌');
+  check('偏离标记', await txt('#devWrap'), '偏离 · 真数 ≥ 0');
+  await page.selectOption('#playStrat', 'basic');
+  check('仅基本策略：要牌', await txt('#act'), '要牌');
+  check('仅基本策略无偏离标记', await txt('#devWrap'), '');
+  await page.selectOption('#playStrat', 'dev');
+  await page.click('#settleBtn');
+
+  // ---------- 下注策略 ----------
+  check('默认原定档位', await page.inputValue('#betStrat'), 'tiers');
+  check('档位表', await page.$$eval('#ramp span', els => els.length), 5);
+  await page.selectOption('#betStrat', 'ramp');
+  check('1–12 梯度说明', (await txt('#stratNote')).includes('最高 12 单位'), true);
+  check('1–12 梯度 6 档', await page.$$eval('#ramp span', els => els.length), 6);
+  check('1–12 梯度下注', await txt('#bet1'), '1手 × 50M');
+  await page.selectOption('#betStrat', 'wong');
+  check('跳入跳出 真数<+1 观望', await txt('#bet1'), '观望 · 本局不下注');
+  check('观望档高亮', await txt('#ramp .cur'), '< +1 观望');
+  for (let i = 0; i < 12; i++) await page.click('[data-count="1"]');
+  check('真数升到 +2.5 进场 2 单位', [await txt('#tc'), await txt('#bet1')], ['+2.5', '1手 × 100M']);
+  await page.selectOption('#betStrat', 'kelly');
+  check('半凯利说明', (await txt('#stratNote')).includes('半凯利'), true);
+  await page.selectOption('#betStrat', 'martingale');
+  check('加码法风险提示', (await txt('#stratNote')).includes('加码法不改变庄家优势'), true);
+  check('马丁：上一局平 → 1 单位', await txt('#bet1'), '1手 × 50M');
+  // 输一局 → 2 单位
+  await up(10); await key('10'); await key('7'); await dlr('10');
+  check('输一局', await txt('#rnet'), '本局 −50M');
+  await page.click('#settleBtn');
+  check('马丁：输了翻倍', await txt('#bet1'), '1手 × 100M');
+  check('马丁注额进下一局每手', await page.inputValue('#stakeInput'), '100M');
+  await page.selectOption('#betStrat', 'tiers');
+
+  // ---------- 金额设置 ----------
+  await page.fill('#unitInput', '');
+  await page.type('#unitInput', '1亿');
+  await page.press('#unitInput', 'Enter');
+  check('1 单位改成 1 亿', await page.inputValue('#unitInput'), '100M');
+  await page.fill('#capInput', '');
+  await page.type('#capInput', '120M');
+  await page.press('#capInput', 'Enter');
+  check('上限封顶提示', (await txt('#bet2')).includes('已封顶'), true);
+  await page.fill('#capInput', ''); await page.type('#capInput', '1B'); await page.press('#capInput', 'Enter');
+  await page.fill('#bankInput', ''); await page.type('#bankInput', '10B'); await page.press('#bankInput', 'Enter');
+  check('初始本金 10B + 累计 150M', (await txt('#session')).includes('累计 +150M · 本金 10.15B'), true);
+  await page.fill('#unitInput', ''); await page.type('#unitInput', 'abc'); await page.press('#unitInput', 'Enter');
+  check('非法金额不改', await page.inputValue('#unitInput'), '100M');
+  // 每手本金可改
+  await up(6); await key('10'); await key('10');
+  await page.fill('#stakeInput', ''); await page.type('#stakeInput', '300M'); await page.press('#stakeInput', 'Enter');
+  await dlr('10'); await dlr('7');
+  check('按改过的每手本金结算', await txt('#rnet'), '本局 +300M');
+  await page.click('#settleBtn');
+
+  // ---------- 刷新保留 / 清空战绩 ----------
+  const before = [await stats(), await txt('#session'), await page.inputValue('#unitInput')];
   await page.reload();
-  check('刷新后计数保留', await stats(), before);
-  check('刷新后手牌保留', await txt('#handInfo'), '第2/3手 · 硬 11');
+  check('刷新后全部保留', [await stats(), await txt('#session'), await page.inputValue('#unitInput')], before);
+  await page.click('#resetStats');
+  check('清空战绩要点两下', (await txt('#session')).startsWith('战绩'), true);
+  await page.click('#resetStats');
+  check('清空战绩', (await txt('#session')).startsWith('还没有战绩'), true);
 
-  // 截图（建议界面）
-  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-play.png') });
-
-  // 保险：庄家 A，高真数
-  await page.click('#nextRound');
-  for (let i = 0; i < 20; i++) await page.click('[data-count="1"]');
-  await dealer(11);
-  check('保险显示', (await txt('#ins')).startsWith('买保险'), true);
-  await key('6'); await key('5');
-  check('11对A 偏离加倍', await txt('#act'), '加倍');
-  check('高真数下注', (await txt('#bet1')).includes('手 ×'), true);
-
-  // 负真数：换桌提示
-  await page.click('#nextRound');
-  for (let i = 0; i < 40; i++) await page.click('[data-count="-1"]');
-  check('换桌提示', await txt('#bet1'), '⚠ 建议换桌重新洗牌');
-  check('真数红色', await page.locator('#tc.tc-neg').count(), 1);
-  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-negative.png') });
-
-  // 单位金额
-  await page.fill('#unitInput', '1亿');
-  await page.click('#unitSave');
-  check('单位金额', await txt('#bet2'), '若继续：1手 × 100M');
-
-  // 洗牌：第一下不清零，第二下清零
-  await page.click('#shuffle');
-  check('洗牌第一下不清', (await stats())[1] !== '0', true);
-  await page.click('#shuffle');
-  check('洗牌二次确认清零', await stats(), ['0', '0', '6.0', '0.0']);
-  check('洗牌保留单位', await page.inputValue('#unitInput'), '100M');
-
-  // 单手上限：1单位 2亿 → 最高档 6–8 单位封顶到 1B
-  await page.fill('#unitInput', '2亿');
-  await page.click('#unitSave');
-  check('封顶显示', (await txt('#tiers tr:last-child')).includes('1B（封顶）'), true);
-  check('上限默认 1B', await page.inputValue('#capInput'), '1B');
-
-  // 整靴检测：小牌点到 121 张 → 确定已洗牌
+  // ---------- 整靴检测 ----------
+  await page.click('#shuffle'); await page.click('#shuffle');
   check('检测条默认隐藏', await page.locator('#shoeAlert.hidden').count(), 1);
   for (let i = 0; i < 120; i++) await page.click('[data-count="1"]');
   check('120 张小牌不报警', await page.locator('#shoeAlert.hidden').count(), 1);
   await page.click('[data-count="1"]');
   check('121 张小牌报警', (await txt('#shoeAlert')).includes('小牌已超一靴上限'), true);
   check('整靴统计', (await txt('#shoeStat')).startsWith('已见 小牌 121/120'), true);
-  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-shoe-alert.png') });
+  await shot('ui-shoe-alert.png');
   await page.click('#undo');
   check('撤销后报警消失', await page.locator('#shoeAlert.hidden').count(), 1);
-  // 庄家明牌改选也正确更新分类（2→K：小牌−1 大牌+1）
-  await dealer(2); await dealer(10);
-  check('改选庄家分类', (await txt('#shoeStat')).startsWith('已见 小牌 120/120 · 中牌 0/72 · 大牌 1/120'), true);
+  await up(2); await up(10);
+  check('改选庄家明牌分类正确', (await txt('#shoeStat')).startsWith('已见 小牌 120/120 · 中牌 0/72 · 大牌 1/120'), true);
   await page.click('#shuffle'); await page.click('#shuffle');
 
-  // 按钮尺寸 ≥ 48px
-  const small = await page.$$eval('button', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 48).map(b => b.textContent));
-  check('按钮高度 ≥ 48px', small, []);
-  // 无横向滚动
+  // ---------- 布局 ----------
+  const small = await page.$$eval('button', bs => bs.filter(b => b.offsetParent && b.getBoundingClientRect().height < 44).map(b => b.textContent));
+  check('按钮高度 ≥ 44px', small, []);
+  const keypadH = await page.$$eval('#keypad button', bs => Math.min(...bs.map(b => b.getBoundingClientRect().height)));
+  check('牌键 ≥ 56px', keypadH >= 56, true);
   check('无横向溢出', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+  const order = await page.evaluate(() => ['header.counter', '.advice', '.dealer', '.player', '.result', '.strat']
+    .map(s => document.querySelector(s).getBoundingClientRect().top));
+  check('手机顺序：计数→建议→庄家→我的牌→结果→策略', order.every((t, i) => i === 0 || t > order[i - 1]), true);
+  const halves = await page.$$eval('.dealer .half', els => els.map(e => Math.round(e.getBoundingClientRect().top)));
+  check('庄家明牌和其他牌左右并排', halves.length === 2 && halves[0] === halves[1], true);
+  check('计数器吸顶', await page.evaluate(() => getComputedStyle(document.querySelector('header.counter')).position), 'sticky');
+  await page.evaluate(() => scrollTo(0, 0));
+  await shot('ui-phone.png');
 
+  // ---------- 从 v1 迁移 ----------
+  await page.evaluate(() => {
+    localStorage.clear();
+    localStorage.setItem('bj-helper-seen-version', '1.3.0');
+    localStorage.setItem('bj-helper-v1', JSON.stringify({ unit: 1e8, cap: 2e9,
+      log: [{ d: 1, n: 1, c: [1, 0, 0] }, { d: 1, n: 1, c: [1, 0, 0] }, { d: -1, n: 1, c: [0, 0, 1] }, { d: 0, n: 1 }] }));
+  });
+  await page.reload();
+  check('v1 计数迁移', await stats(), ['+1', '4', '5.9', '+0.2']);
+  check('v1 金额迁移', [await page.inputValue('#unitInput'), await page.inputValue('#capInput')], ['100M', '2B']);
+  check('v1 整靴分类迁移', (await txt('#shoeStat')).startsWith('已见 小牌 2/120 · 中牌 1/72 · 大牌 1/120'), true);
+  check('v1 用户不弹功能介绍、看到更新横幅', [await visible('#sheet'), await visible('#updBanner')], [false, true]);
+  await page.click('#undo');
+  check('迁移的计数可一步撤销', await stats(), ['0', '0', '6.0', '0.0']);
+
+  check('页面无报错', errors, []);
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);

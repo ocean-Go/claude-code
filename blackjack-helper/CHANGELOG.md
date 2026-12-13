@@ -2,11 +2,28 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)：
 
-- **主版本**：规则或策略表改了，旧的打法建议不再适用
+- **主版本**：规则或策略表改了，或者操作方式大改、旧的用法不再适用
 - **次版本**：新增功能
 - **修订号**：修 bug、改文案
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
+
+## [2.0.0] - 2026-12-13
+
+主版本升级：操作方式变了（去掉了「庄家/其他牌」模式切换），本地数据换成新格式。旧版本的计数和金额设置会自动带过来。
+
+### 新增
+- 重新布局：庄家明牌和庄家其他牌（底牌/补牌）放在一起左右并排，我的牌集中在一起；电脑上是牌桌布局（庄家在上、玩家在下，当前建议和本局结果在中间）
+- 本局结果：录入庄家其他牌后自动算庄家点数和每手输赢（加倍翻倍、BJ 3:2、分牌、保险 2:1），结算后记入战绩，可撤销
+- 战绩：局数、胜负平、累计盈亏、当前本金
+- 下注策略选择：原定档位、Hi-Lo 1–12 梯度、跳入跳出（Wonging）、半凯利、平注；另收录马丁格尔、帕罗利、1-3-2-6、达朗贝尔、斐波那契、奥斯卡磨，并注明这些加码法不改变庄家优势
+- 打法选择：基本策略 + 偏离 / 仅基本策略
+- 多开一手（最多 3 手）、加倍和保险记录、点手牌框切换当前手
+- 快捷键：Alt+牌键 庄家其他牌，D 加倍，M 多开一手，I 保险，Enter 结算下一局
+
+### 变更
+- 去掉「庄家/其他牌」模式切换：庄家的牌在庄家区点，其他玩家的牌用顶部三个计数键
+- 数据升级到新格式，旧版本的计数和金额设置会自动带过来
 
 ## [1.3.0] - 2026-12-13
 
@@ -40,7 +57,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...claude/confident-rubin-wrqqww
+[2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...claude/confident-rubin-wrqqww
+[1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...ee12cec
 [1.2.0]: https://github.com/ocean-Go/claude-code/commit/65e1d97
 [1.1.0]: https://github.com/ocean-Go/claude-code/commit/dd059ca
 [1.0.0]: https://github.com/ocean-Go/claude-code/commit/b406d7e

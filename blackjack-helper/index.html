@@ -33,362 +33,417 @@
     -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none;
   }
-  body { touch-action: manipulation; padding-bottom: env(safe-area-inset-bottom); }
-  button, input { font: inherit; color: inherit; touch-action: manipulation; }
+  body { touch-action: manipulation; }
+  button, input, select { font: inherit; color: inherit; touch-action: manipulation; }
   button {
     border: 0; border-radius: 14px; background: var(--panel2); color: var(--text);
     cursor: pointer; transition: transform .06s, filter .06s;
   }
   button:active { transform: scale(.96); filter: brightness(1.35); }
-  button:disabled { opacity: .35; }
+  button:disabled { opacity: .3; cursor: default; }
+  .hidden { display: none !important; }
+  kbd, .desk-only { display: none; }
+  .flash { filter: brightness(1.8) !important; }
+  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
 
-  /* ---------- 顶部常驻计数器 ---------- */
-  header {
-    position: sticky; top: 0; z-index: 10;
-    background: var(--bg);
-    padding: calc(6px + env(safe-area-inset-top)) 10px 8px;
-    border-bottom: 1px solid var(--line);
+  /* ================= 手机：单列（外层容器不产生盒子，按 order 排列） ================= */
+  body { display: flex; flex-direction: column; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
+  .app, .side, .table { display: contents; }
+  header.counter { order: 0; }
+  #updBanner { order: 1; }
+  .advice { order: 2; }
+  .dealer { order: 3; }
+  .player { order: 4; }
+  .result { order: 5; }
+  .strat { order: 6; }
+  .settings { order: 7; }
+  .shoepanel { order: 8; }
+  .inforow { order: 9; }
+  .app section, #updBanner { margin: 10px 10px 0; }
+
+  .panel { background: var(--panel); border-radius: 16px; padding: 10px; }
+  .ptitle { font-size: 14px; color: var(--dim); margin: 0 2px 8px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .ptitle b { color: var(--text); font-size: 15px; }
+
+  /* ---------- 计数器 ---------- */
+  header.counter {
+    position: sticky; top: 0; z-index: 10; background: var(--bg);
+    padding: calc(6px + env(safe-area-inset-top)) 10px 8px; border-bottom: 1px solid var(--line);
   }
   .stats { display: grid; grid-template-columns: 1fr 1fr 1fr 1.5fr; gap: 6px; align-items: end; }
-  .stat { background: var(--panel); border-radius: 12px; padding: 4px 6px 4px; text-align: center; }
+  .stat { background: var(--panel); border-radius: 12px; padding: 4px 6px; text-align: center; }
   .stat .lbl { display: block; font-size: 12px; color: var(--dim); }
   .stat .val { display: block; font-size: 26px; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
   .stat.tc .val { font-size: 40px; line-height: 1.05; }
-  .tc-neg { color: var(--red); }
-  .tc-neu { color: var(--gray); }
-  .tc-pos { color: var(--green); }
-  .stat.tc.tc-neg-bg { background: #3a1416; }
-  .stat.tc.tc-pos-bg { background: #11301f; }
-
+  .tc-neg { color: var(--red); } .tc-neu { color: var(--gray); } .tc-pos { color: var(--green); }
+  .stat.tc.tc-neg-bg { background: #3a1416; } .stat.tc.tc-pos-bg { background: #11301f; }
   .cnt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 8px; }
-  .cbtn { height: 64px; font-size: 24px; font-weight: 700; line-height: 1.05; }
-  .cbtn small { display: block; font-size: 14px; font-weight: 600; opacity: .85; }
+  .cbtn { height: 60px; font-size: 24px; font-weight: 700; line-height: 1.05; }
+  .cbtn small { display: block; font-size: 13px; font-weight: 600; opacity: .85; }
   .cbtn.plus { background: #17402a; color: #b8ffd5; }
   .cbtn.zero { background: #2a3340; color: #dfe6ee; }
   .cbtn.minus { background: #4a1a1d; color: #ffc9c9; }
-
-  .bar { display: grid; grid-template-columns: 74px 1fr 74px; gap: 8px; margin-top: 8px; align-items: stretch; }
+  .cnthint { font-size: 11px; color: var(--dim); text-align: center; margin-top: 4px; }
+  .bar { display: grid; grid-template-columns: 74px 1fr 74px; gap: 8px; margin-top: 6px; }
   .sbtn { min-height: 52px; font-size: 15px; font-weight: 600; padding: 0 4px; }
   .sbtn.warn { background: #3a2a12; color: var(--amber); }
   .sbtn.armed { background: var(--red); color: #fff; animation: pulse .6s infinite alternate; }
-  .bet {
-    background: var(--panel); border-radius: 12px; padding: 4px 8px; text-align: center;
-    display: flex; flex-direction: column; justify-content: center;
-  }
+  .bet { background: var(--panel); border-radius: 12px; padding: 4px 8px; text-align: center; display: flex; flex-direction: column; justify-content: center; }
   .bet .b1 { font-size: 20px; font-weight: 800; line-height: 1.2; }
   .bet .b2 { font-size: 12px; color: var(--dim); }
   .bet.alarm { background: #5a1418; animation: pulse .9s infinite alternate; }
-  .bet.alarm .b1 { color: #fff; font-size: 17px; }
-  .bet.alarm .b2 { color: #ffc9c9; }
-  @keyframes pulse { from { filter: brightness(1); } to { filter: brightness(1.45); } }
-
-  /* ---------- 主区 ---------- */
-  .panel { background: var(--panel); border-radius: 16px; padding: 10px; margin-bottom: 10px; }
-  .ptitle { font-size: 14px; color: var(--dim); margin: 0 2px 8px; }
-
-  .advice { background: var(--panel); border-radius: 16px; padding: 10px 12px 12px; text-align: center; min-height: 116px; }
-  .ins { font-size: 15px; color: var(--dim); min-height: 0; }
-  .ins.take { font-size: 30px; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
-  .ins:empty { display: none; }
-  .act { font-size: 54px; font-weight: 900; line-height: 1.1; letter-spacing: 2px; }
-  .act.idle { font-size: 22px; font-weight: 600; color: var(--dim); letter-spacing: 0; padding: 14px 0 6px; }
-  .act-H { color: var(--amber); }
-  .act-S { color: var(--blue); }
-  .act-D { color: var(--green); }
-  .act-P { color: var(--purple); }
-  .act-BUST { color: var(--red); }
-  .act-BJ { color: var(--gold); }
-  .dev {
-    display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px;
-    background: #ff6a00; color: #fff; font-size: 16px; font-weight: 800;
-  }
-  .sub { font-size: 14px; color: var(--dim); margin-top: 4px; }
-
-  .grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-  .dbtn { height: 52px; font-size: 22px; font-weight: 700; }
-  .dbtn.sel { background: var(--blue); color: #001526; box-shadow: 0 0 0 3px #bfe5ff inset; }
-
-  .handline { display: flex; justify-content: space-between; align-items: baseline; }
-  #handInfo { font-size: 15px; font-weight: 700; color: var(--text); }
-  .handcards { min-height: 40px; display: flex; flex-wrap: wrap; gap: 6px; margin: 0 2px 10px; align-items: center; }
-  .chip { background: #f2f4f7; color: #111; border-radius: 8px; min-width: 34px; height: 40px; padding: 0 6px;
-          display: inline-flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800; }
-  .chip.split { background: #d9c7ff; }
-  .hint { color: var(--dim); font-size: 14px; }
-
-  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-  .seg button { height: 48px; font-size: 16px; font-weight: 700; background: var(--panel2); color: var(--dim); }
-  .seg button.on { background: #e8eef5; color: #0b0f14; }
-  .seg button#modeOther.on { background: var(--purple); color: #1a0a33; }
-
-  .kbtn { height: 60px; font-size: 26px; font-weight: 800; background: #24303d; }
-  .kbtn.undo { font-size: 17px; background: #2e2a1a; color: var(--amber); }
-  .keypad.other .kbtn:not(.undo) { background: #32224d; color: #e8d9ff; }
-  .keypad.other { outline: 3px solid var(--purple); outline-offset: 4px; border-radius: 12px; }
-
-  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
-  .actions button { height: 60px; font-size: 20px; font-weight: 800; }
-  .actions .primary { grid-column: 1 / -1; background: #e8eef5; color: #0b0f14; }
-  .actions .splitbtn { background: #3a2a5e; color: #e8d9ff; }
-  .actions .splitbtn.hot { background: var(--purple); color: #1a0a33; animation: pulse .7s infinite alternate; }
-  .actions .nexthand { background: #23384d; color: #cfe9ff; }
-  .hidden { display: none !important; }
-
-  .settings label { display: block; font-size: 14px; color: var(--dim); margin-bottom: 6px; }
-  .unitrow { display: grid; grid-template-columns: minmax(0, 1fr) 90px; gap: 8px; }
-  .unitrow input { width: 100%; min-width: 0; }
-  .unitrow input {
-    height: 50px; border-radius: 12px; border: 1px solid var(--line); background: #0f151c;
-    padding: 0 12px; font-size: 20px; -webkit-user-select: text; user-select: text;
-  }
-  .unitrow button { height: 50px; font-weight: 700; background: #23384d; }
-  table.tiers { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-  table.tiers td { padding: 6px 4px; border-top: 1px solid var(--line); }
-  table.tiers tr.cur td { color: var(--green); font-weight: 800; }
+  .bet.alarm .b1 { color: #fff; font-size: 17px; } .bet.alarm .b2 { color: #ffc9c9; }
+  .bet.sit { background: #20304a; } .bet.sit .b1 { color: var(--blue); }
   .shoealert { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #7a0f16; color: #fff;
                font-size: 15px; font-weight: 800; line-height: 1.35; animation: pulse .9s infinite alternate; }
   .shoealert.soft { background: #5a3a0a; color: #ffe2a8; animation: none; }
-  #shoeStat { font-size: 14px; color: var(--text); }
-  #shoeStat b { font-size: 16px; }
-  .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 8px; }
 
-  /* ---------- 版本 / 功能介绍 / 更新日志 ---------- */
-  .inforow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
-  .inforow button { height: 50px; font-size: 16px; font-weight: 700; background: #23384d; color: #cfe9ff; }
+  /* ---------- 当前建议 ---------- */
+  .advice { background: var(--panel); border-radius: 16px; padding: 10px 12px 12px; text-align: center; min-height: 116px; }
+  .advice .ptitle { justify-content: center; margin-bottom: 2px; }
+  .ins { font-size: 15px; color: var(--dim); }
+  .ins.take { font-size: 28px; font-weight: 800; color: var(--gold); margin-bottom: 4px; }
+  .ins:empty { display: none; }
+  .act { font-size: 54px; font-weight: 900; line-height: 1.1; letter-spacing: 2px; }
+  .act.idle { font-size: 20px; font-weight: 600; color: var(--dim); letter-spacing: 0; padding: 12px 0 6px; }
+  .act-H { color: var(--amber); } .act-S { color: var(--blue); } .act-D { color: var(--green); }
+  .act-P { color: var(--purple); } .act-BUST { color: var(--red); } .act-BJ { color: var(--gold); }
+  .dev { display: inline-block; margin-top: 4px; padding: 3px 10px; border-radius: 999px; background: #ff6a00; color: #fff; font-size: 16px; font-weight: 800; }
+  .sub { font-size: 14px; color: var(--dim); margin-top: 4px; }
+
+  /* ---------- 庄家：明牌 | 其他牌 ---------- */
+  .dealer { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .half { min-width: 0; }
+  .half + .half { border-left: 1px solid var(--line); padding-left: 10px; }
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .pad button { height: 46px; font-size: 20px; font-weight: 800; }
+  .pad button.sel { background: var(--blue); color: #001526; box-shadow: 0 0 0 3px #bfe5ff inset; }
+  #dlrPad button { background: #2c2440; color: #eadfff; }
+  .dline { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-height: 30px; margin: 0 2px 6px; font-size: 14px; color: var(--dim); }
+  .chip { background: #f2f4f7; color: #111; border-radius: 7px; min-width: 28px; height: 30px; padding: 0 5px;
+          display: inline-flex; align-items: center; justify-content: center; font-size: 18px; font-weight: 800; }
+  .chip.up { background: #bfe5ff; }
+  .chip.split { background: #d9c7ff; }
+  .dtotal { margin-left: 4px; font-weight: 800; color: var(--text); }
+  .dtotal.bust { color: var(--red); } .dtotal.bj { color: var(--gold); }
+
+  /* ---------- 我的牌 ---------- */
+  .hands { display: flex; gap: 8px; margin-bottom: 10px; }
+  .hbox { flex: 1 1 0; min-width: 0; background: var(--panel2); border-radius: 12px; padding: 6px 8px; border: 2px solid transparent; text-align: left; cursor: pointer; }
+  .hbox.cur { border-color: var(--blue); background: #1b2c3d; }
+  .hbox .hh { display: flex; justify-content: space-between; gap: 4px; font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .hbox .hc { display: flex; flex-wrap: wrap; gap: 3px; margin: 4px 0; min-height: 30px; }
+  .hbox .ht { font-size: 14px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tag { display: inline-block; padding: 0 5px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #3a2a12; color: var(--amber); margin-left: 3px; }
+  .o-win, .o-bj { color: var(--green); } .o-lose, .o-bust { color: var(--red); } .o-push { color: var(--gray); }
+  .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .kbtn { height: 58px; font-size: 26px; font-weight: 800; background: #24303d; }
+  .kbtn.extra { font-size: 16px; background: #2e2a1a; color: var(--amber); }
+  .pacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .pacts { grid-template-columns: repeat(6, 1fr); }
+  .pacts button { height: 50px; font-size: 16px; font-weight: 800; grid-column: span 2; }
+  .pacts #nextHandBtn, .pacts #insBtn { grid-column: span 3; }
+  .pacts #undo3 { display: none; }
+  .pacts .hot { background: #3d2f66; color: #fff; box-shadow: 0 0 0 2px var(--purple) inset; animation: pulse .7s infinite alternate; }
+  .pacts .on { background: var(--amber); color: #201400; }
+  .keyhint { display: none; }
+
+  /* ---------- 本局结果 ---------- */
+  .result .stakebox { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  .result .stakebox input { width: 84px; height: 34px; border-radius: 9px; border: 1px solid var(--line); background: #0f151c; padding: 0 8px; font-size: 16px;
+                            -webkit-user-select: text; user-select: text; }
+  .rlines { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+  .rlines li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 2px; border-bottom: 1px solid var(--line); }
+  .rlines li span:last-child { font-weight: 800; white-space: nowrap; }
+  .rwait { font-size: 14px; color: var(--dim); padding: 6px 2px; }
+  .rnet { font-size: 28px; font-weight: 900; text-align: center; margin: 6px 0 2px; }
+  .session { font-size: 13px; color: var(--dim); text-align: center; line-height: 1.5; }
+  .session b { color: var(--text); }
+  .settle { width: 100%; height: 54px; margin-top: 8px; font-size: 19px; font-weight: 800; background: #e8eef5; color: #0b0f14; }
+  .settle.pending { background: var(--panel2); color: var(--text); }
+
+  /* ---------- 策略 / 设置 ---------- */
+  .strat .row2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px; }
+  .strat label, .settings label { display: block; font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+  select, .settings input {
+    width: 100%; height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #0f151c; padding: 0 8px; font-size: 15px;
+  }
+  .settings input { font-size: 17px; -webkit-user-select: text; user-select: text; }
+  .snote { font-size: 13px; color: #cdd6e0; line-height: 1.5; margin-top: 8px; }
+  .snote .warn { color: var(--amber); }
+  .snote .plan { color: var(--dim); }
+  .ramp { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .ramp span { font-size: 12px; padding: 2px 7px; border-radius: 999px; background: var(--panel2); color: var(--dim); white-space: nowrap; }
+  .ramp span.cur { background: #11301f; color: var(--green); font-weight: 800; }
+  .fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .rfoot { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+  .rfoot .settle { flex: 1; margin-top: 0; }
+  .rfoot .reset { flex: none; width: 64px; padding: 0 6px; font-size: 13px; line-height: 1.2; background: var(--panel2); color: var(--dim); }
+  .rfoot .reset.armed { background: var(--red); color: #fff; }
+  #shoeStat { font-size: 14px; } #shoeStat b { font-size: 16px; }
+  .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 6px; }
+  .inforow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .inforow button { height: 48px; font-size: 16px; font-weight: 700; background: #23384d; color: #cfe9ff; }
   .updbanner { display: grid; grid-template-columns: 1fr 52px; gap: 8px; }
-  .updbanner button { min-height: 52px; font-size: 16px; font-weight: 800; background: #17402a; color: #b8ffd5; }
+  .updbanner button { min-height: 50px; font-size: 16px; font-weight: 800; background: #17402a; color: #b8ffd5; }
   .updbanner #updClose { background: var(--panel2); color: var(--dim); font-size: 22px; }
+
+  /* ---------- 功能介绍 / 更新日志 ---------- */
   .sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column;
            padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   .sheet-head { display: grid; grid-template-columns: 1fr 84px; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
-  .sheet-head .seg { margin: 0; }
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg button { height: 48px; font-size: 16px; font-weight: 700; color: var(--dim); }
+  .seg button.on { background: #e8eef5; color: #0b0f14; }
   .sheet-close { height: 48px; font-size: 16px; font-weight: 800; background: #e8eef5; color: #0b0f14; }
-  .sheet-body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; font-size: 15px; line-height: 1.65;
-                -webkit-user-select: text; user-select: text; overscroll-behavior: contain; }
-  .sheet-body h3 { font-size: 18px; margin: 18px 0 6px; color: var(--text); }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; font-size: 15px; line-height: 1.65; -webkit-user-select: text; user-select: text; overscroll-behavior: contain; }
+  .sheet-body h3 { font-size: 18px; margin: 18px 0 6px; }
   .sheet-body h3 small { font-size: 13px; color: var(--dim); font-weight: 600; margin-left: 6px; }
   .sheet-body h4 { font-size: 14px; margin: 10px 0 2px; color: var(--green); }
   .sheet-body ul, .sheet-body ol { margin: 4px 0; padding-left: 20px; }
   .sheet-body li { margin: 3px 0; }
   .sheet-body p { margin: 6px 0; color: #cdd6e0; }
   .sheet-body .ver { color: var(--dim); font-size: 13px; margin-top: 16px; }
+  .sheet-body table { border-collapse: collapse; font-size: 14px; }
+  .sheet-body td { padding: 3px 10px 3px 0; border-bottom: 1px solid var(--line); }
 
-  /* ---------- 布局：手机单列（三个栏容器不产生盒子，按 order 排列） ---------- */
-  body { display: flex; flex-direction: column; }
-  .col { display: contents; }
-  header { order: 1; }
-  #updBanner { order: 2; margin: 10px 10px 0; }
-  .advice { order: 3; margin: 10px 10px 10px; }
-  .dealer { order: 4; }
-  .hand { order: 5; }
-  .actions { order: 6; }
-  .settings { order: 7; }
-  .shoepanel { order: 8; }
-  .infopanel { order: 9; margin-top: 0 !important; margin-bottom: 24px; }
-  .col > section:not(.advice) { margin-left: 10px; margin-right: 10px; }
-  .fields { display: grid; gap: 10px; }
-  kbd, .desk-only { display: none; }
-  .shoepanel .ptitle { margin-top: 2px; }
-  .flash { filter: brightness(1.8) !important; }
-
-  /* ---------- 电脑：三栏一屏 ---------- */
+  /* ================= 电脑：左侧计数/下注，右侧牌桌（庄家在上、玩家在下） ================= */
   @media (min-width: 1000px) {
     html, body { height: 100%; overflow: hidden; }
-    body {
-      display: grid; gap: 14px; padding: 14px; height: 100vh;
-      grid-template-columns: minmax(330px, 1fr) minmax(360px, 1.1fr) minmax(400px, 1.25fr);
+    body { display: block; padding: 12px; }
+    .app { display: grid; grid-template-columns: minmax(330px, 370px) minmax(0, 1fr); gap: 12px; height: 100%; }
+    .side { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; }
+    .table {
+      display: grid; gap: 12px; min-height: 0;
+      grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: "dealer dealer" "advice result" "player player";
     }
-    .col { display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
-    .col > *, #updBanner, .advice { margin: 0 !important; }
+    .app section, #updBanner { margin: 0; }
     .mob-only { display: none; }
     .desk-only { display: inline; }
     button { position: relative; }
-    button:hover { filter: brightness(1.15); }
+    button:hover:not(:disabled) { filter: brightness(1.15); }
     kbd {
-      display: block; position: absolute; top: 4px; right: 6px;
-      font: 600 11px/1.3 ui-monospace, Menlo, Consolas, monospace; padding: 1px 5px; border-radius: 5px;
+      display: block; position: absolute; top: 3px; right: 5px;
+      font: 600 10px/1.3 ui-monospace, Menlo, Consolas, monospace; padding: 1px 4px; border-radius: 4px;
       background: rgba(255, 255, 255, .14); color: inherit; opacity: .8;
     }
-
-    header { position: static; padding: 12px; background: var(--panel); border: 0; border-radius: 16px; }
+    header.counter { position: static; padding: 10px; background: var(--panel); border: 0; border-radius: 16px; }
     .stat { background: var(--panel2); }
-    .stat.tc .val { font-size: 46px; }
+    .cbtn { height: 56px; }
 
-    .settings { flex: 1; }
-    .fields { grid-template-columns: 1fr 1fr; }
-    .unitrow { grid-template-columns: minmax(0, 1fr) 60px; }
-    .unitrow input, .unitrow button { height: 44px; font-size: 17px; }
-    table.tiers td { padding: 5px 4px; }
+    .dealer { grid-area: dealer; gap: 16px; }
+    .half + .half { padding-left: 16px; }
+    .pad { grid-template-columns: repeat(5, 1fr); }
+    .advice { grid-area: advice; display: flex; flex-direction: column; justify-content: center; min-height: 0; overflow: hidden; }
+    .act { font-size: 72px; }
+    .result { grid-area: result; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+    .result .rlines { flex: 0 1 auto; min-height: 24px; overflow-y: auto; }
+    .result .rsum { margin: auto 0 4px; padding-top: 4px; display: flex; align-items: baseline; justify-content: center; gap: 4px 12px; flex-wrap: wrap; }
+    .result .rnet { margin: 0; }
+    .result .ptitle { margin-bottom: 2px; }
+    .result .stakebox input { height: 28px; }
+    .result .rlines li { padding: 1px 2px; }
+    .result .rfoot { flex: none; }
+    #updBanner { display: none; }
+    #openLog.new { background: #17402a; color: #b8ffd5; box-shadow: 0 0 0 2px var(--green) inset; }
+    #openLog.new::after { content: ' · 新'; }
+    .player { grid-area: player; }
+    .keypad { grid-template-columns: repeat(13, 1fr); gap: 6px; }
+    .kbtn { height: 60px; font-size: 28px; }
+    .kbtn.extra { display: none; }
+    .pacts { grid-template-columns: repeat(6, 1fr); }
+    .pacts button, .pacts #nextHandBtn, .pacts #insBtn { grid-column: auto; }
+    .pacts #undo3 { display: block; }
+    .keyhint { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); line-height: 1.5; }
 
-    .advice { flex: 1; min-height: 150px; display: flex; flex-direction: column; justify-content: center; }
-    .act { font-size: 80px; }
-    .act.idle { font-size: 24px; }
-    .ins.take { font-size: 34px; }
-    .sub { font-size: 15px; }
-    .dbtn { height: 54px; font-size: 24px; }
-    .actions { margin: 0; }
-
-    .hand { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-    .keypad { flex: 1; grid-auto-rows: minmax(56px, 1fr); min-height: 0; }
-    .kbtn { height: auto; font-size: 34px; }
-    .kbtn.undo { font-size: 20px; }
-    .keyhint { display: block; margin-top: 10px; font-size: 13px; color: var(--dim); line-height: 1.5; }
-
-    .infopanel { margin: 0; }
-
-    /* 高屏（1080p 等）：计数键和数字放大，点得更快 */
-    @media (min-height: 900px) {
-      .stat .val { font-size: 32px; }
-      .stat.tc .val { font-size: 60px; }
-      .cnt { gap: 12px; margin-top: 12px; }
-      .cbtn { height: 110px; font-size: 34px; }
-      .cbtn small { font-size: 18px; }
-      .bar { margin-top: 12px; }
-      .sbtn { min-height: 64px; font-size: 17px; }
-      .bet .b1 { font-size: 24px; }
-      table.tiers { font-size: 16px; }
-      table.tiers td { padding: 8px 4px; }
-      .dbtn { height: 64px; font-size: 28px; }
-      .actions button { height: 70px; font-size: 24px; }
-    }
-
-    /* 矮屏（笔记本 720/768 高）再压缩一档 */
+    /* 矮屏（720/768 高笔记本）压缩一档 */
     @media (max-height: 760px) {
-      body { gap: 10px; padding: 10px; }
-      .col { gap: 8px; }
-      header { padding: 10px; }
-      .stat .val { font-size: 22px; }
-      .stat.tc .val { font-size: 38px; }
-      .cnt, .bar { margin-top: 6px; }
-      .cbtn { height: 54px; }
-      .sbtn { min-height: 46px; }
+      body { padding: 8px; }
+      .app, .table { gap: 8px; }
+      .side { gap: 8px; }
       .panel { padding: 8px 10px; }
-      .advice { min-height: 120px; padding: 6px 10px 8px; }
-      .act { font-size: 60px; }
-      .ins.take { font-size: 26px; }
-      .dbtn { height: 46px; }
-      .grid5 { gap: 6px; }
-      .actions { gap: 8px; }
-      .actions button { height: 50px; }
-      .inforow button { height: 44px; }
-      .unitrow input, .unitrow button { height: 40px; }
-      table.tiers { margin-top: 6px; }
-      table.tiers td { padding: 4px; }
-      .handcards { margin-bottom: 6px; }
-      .seg { margin-bottom: 8px; }
-      .seg button { height: 44px; }
-      .shoealert { padding: 6px 10px; font-size: 14px; }
-      #updBanner button { min-height: 44px; }
+      header.counter { padding: 8px; }
+      .stat .val { font-size: 22px; } .stat.tc .val { font-size: 36px; }
+      .cnt { margin-top: 6px; } .cbtn { height: 48px; font-size: 21px; }
+      .cnthint { display: none; }
+      .sbtn { min-height: 44px; }
+      .bet .b1 { font-size: 18px; }
+      .shoealert { padding: 5px 8px; font-size: 13px; }
+      .ptitle { margin-bottom: 5px; }
+      .pad button { height: 40px; font-size: 19px; }
+      .pad { gap: 5px; }
+      .dline { min-height: 26px; margin-bottom: 4px; }
+      .chip { height: 26px; min-width: 24px; font-size: 16px; }
+      .act { font-size: 56px; }
+      .ins.take { font-size: 22px; }
+      .advice { padding: 6px 10px; }
+      .hands { margin-bottom: 6px; }
+      .hbox { padding: 4px 8px; } .hbox .hc { min-height: 26px; margin: 2px 0; }
+      .kbtn { height: 50px; font-size: 24px; }
+      .pacts { margin-top: 6px; gap: 6px; } .pacts button { height: 42px; font-size: 15px; }
+      .keyhint { margin-top: 4px; font-size: 11px; }
+      .rlines { font-size: 14px; } .rlines li { padding: 2px; }
+      .rnet { font-size: 24px; margin: 3px 0 0; }
+      .settle { height: 44px; font-size: 17px; margin-top: 4px; }
+      select, .settings input { height: 38px; }
+      .snote { margin-top: 5px; }
+      .inforow button { height: 40px; }
+      .updbanner button { min-height: 40px; }
     }
-
-    .sheet {
-      inset: 5vh 0; width: min(760px, 90vw); margin: 0 auto; border-radius: 16px;
-      border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0, 0, 0, .7);
+    /* 更矮（1280×720 笔记本开着书签栏）再压一档 */
+    @media (max-height: 680px) {
+      .keyhint { display: none; }
+      .rnet { font-size: 21px; margin: 0; }
+      .rlines { font-size: 13px; }
+      .result .ptitle { margin-bottom: 3px; }
+      .settle { height: 40px; }
+      .pad button { height: 38px; }
     }
+    /* 高屏（1080p）放大常点的键 */
+    @media (min-height: 900px) {
+      .stat .val { font-size: 30px; } .stat.tc .val { font-size: 54px; }
+      .cbtn { height: 84px; font-size: 30px; } .cbtn small { font-size: 16px; }
+      .sbtn { min-height: 60px; }
+      .pad button { height: 58px; font-size: 24px; }
+      .chip { height: 34px; min-width: 30px; font-size: 20px; }
+      .kbtn { height: 76px; font-size: 32px; }
+      .pacts button { height: 58px; font-size: 18px; }
+      .act { font-size: 88px; }
+      .rlines { font-size: 16px; }
+      .rnet { font-size: 34px; }
+      .settle { height: 60px; }
+    }
+    .sheet { inset: 5vh 0; width: min(760px, 90vw); margin: 0 auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 20px 80px rgba(0, 0, 0, .7); }
   }
 </style>
 </head>
 <body>
 
-<!-- 三栏容器：手机上 display:contents（按 order 排成单列），电脑上各自成一栏 -->
-<div class="col colA">
-<header>
-  <div class="stats">
-    <div class="stat"><span class="lbl">流水数</span><span id="rc" class="val">0</span></div>
-    <div class="stat"><span class="lbl">已发</span><span id="dealt" class="val">0</span></div>
-    <div class="stat"><span class="lbl">剩余副数</span><span id="decks" class="val">6.0</span></div>
-    <div class="stat tc" id="tcBox"><span class="lbl">真数</span><span id="tc" class="val tc-neu">0.0</span></div>
-  </div>
-  <div class="cnt">
-    <button class="cbtn plus" data-count="1">2–6<small>+1</small><kbd>Z</kbd></button>
-    <button class="cbtn zero" data-count="0">7–9<small>0</small><kbd>X</kbd></button>
-    <button class="cbtn minus" data-count="-1">10–A<small>−1</small><kbd>C</kbd></button>
-  </div>
-  <div class="bar">
-    <button id="undo" class="sbtn">↶ 撤销<kbd>⌫</kbd></button>
-    <div id="bet" class="bet"><div class="b1" id="bet1">—</div><div class="b2" id="bet2"></div></div>
-    <button id="shuffle" class="sbtn warn">洗牌<br>换桌</button>
-  </div>
-  <div id="shoeAlert" class="shoealert hidden"></div>
-</header>
+<div class="app">
+  <!-- ========== 左侧（电脑）：计数 · 下注 · 策略 · 设置 ========== -->
+  <aside class="side">
+    <div id="updBanner" class="updbanner hidden">
+      <button id="updOpen">已更新到 <span class="appver"></span> · 查看新内容</button>
+      <button id="updClose" aria-label="关闭">×</button>
+    </div>
 
-  <section class="panel settings">
-    <div class="fields">
-      <div class="field">
-        <label for="unitInput">1单位金额<span class="mob-only">（可输入 50M / 1.5B / 5000万 / 1亿 / 纯数字）</span></label>
-        <div class="unitrow">
-          <input id="unitInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button id="unitSave">保存</button>
+    <header class="counter">
+      <div class="stats">
+        <div class="stat"><span class="lbl">流水数</span><span id="rc" class="val">0</span></div>
+        <div class="stat"><span class="lbl">已发</span><span id="dealt" class="val">0</span></div>
+        <div class="stat"><span class="lbl">剩余副数</span><span id="decks" class="val">6.0</span></div>
+        <div class="stat tc" id="tcBox"><span class="lbl">真数</span><span id="tc" class="val tc-neu">0.0</span></div>
+      </div>
+      <div class="cnt">
+        <button class="cbtn plus" data-count="1">2–6<small>+1</small><kbd>Z</kbd></button>
+        <button class="cbtn zero" data-count="0">7–9<small>0</small><kbd>X</kbd></button>
+        <button class="cbtn minus" data-count="-1">10–A<small>−1</small><kbd>C</kbd></button>
+      </div>
+      <div class="cnthint">其他玩家的牌用这三个键计数；庄家和我的牌在下面点，会自动计数</div>
+      <div class="bar">
+        <button id="undo" class="sbtn">↶ 撤销<kbd>⌫</kbd></button>
+        <div id="bet" class="bet"><div class="b1" id="bet1">—</div><div class="b2" id="bet2"></div></div>
+        <button id="shuffle" class="sbtn warn">洗牌<br>换桌</button>
+      </div>
+      <div id="shoeAlert" class="shoealert hidden"></div>
+    </header>
+
+    <section class="panel strat">
+      <div class="row2">
+        <div><label for="betStrat">下注策略</label><select id="betStrat"></select></div>
+        <div><label for="playStrat">打法</label>
+          <select id="playStrat">
+            <option value="dev">基本策略 + 偏离</option>
+            <option value="basic">仅基本策略</option>
+          </select>
         </div>
       </div>
-      <div class="field">
-        <label for="capInput">单手上限<span class="mob-only">（桌台最高注）</span></label>
-        <div class="unitrow">
-          <input id="capInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false">
-          <button id="capSave">保存</button>
-        </div>
+      <div class="snote" id="stratNote"></div>
+      <div class="ramp" id="ramp"></div>
+    </section>
+
+    <section class="panel settings">
+      <div class="fields">
+        <div><label for="unitInput">1单位</label><input id="unitInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div><label for="capInput">单手上限</label><input id="capInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div><label for="bankInput">初始本金</label><input id="bankInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
       </div>
-    </div>
-    <table class="tiers" id="tiers"></table>
-  </section>
+      <div class="foot mob-only">金额可输入 50M / 1.5B / 5000万 / 1亿 / 纯数字，输完按回车或点别处保存。</div>
+    </section>
+
+    <section class="panel shoepanel">
+      <div class="ptitle">整靴检测<span class="mob-only">（验证游戏是否真的整靴发牌）</span></div>
+      <div id="shoeStat"></div>
+      <div class="foot mob-only">
+        一靴共有小牌(2–6) 120 张、中牌(7–9) 72 张、大牌(10–A) 120 张。某类牌超过上限还没洗牌，说明游戏中途洗过牌，计数作废。
+        已发过半后流水数离 0 太远（|z| ≥ 3）说明游戏可能每局都洗牌。前提是每张牌都点了。
+      </div>
+    </section>
+
+    <section class="inforow">
+      <button id="openIntro">功能介绍</button>
+      <button id="openLog">更新日志 · <span class="appver"></span></button>
+    </section>
+  </aside>
+
+  <!-- ========== 右侧（电脑）：牌桌 ========== -->
+  <main class="table">
+    <section class="panel dealer">
+      <div class="half">
+        <div class="ptitle"><span>庄家明牌<span class="desk-only"> · Shift+牌键</span></span><b id="upInfo"></b></div>
+        <div class="pad" id="upPad"></div>
+      </div>
+      <div class="half">
+        <div class="ptitle"><span>庄家其他牌（底牌/补牌）<span class="desk-only"> · Alt+牌键</span></span></div>
+        <div class="dline" id="dealerLine"></div>
+        <div class="pad" id="dlrPad"></div>
+      </div>
+    </section>
+
+    <section class="advice" id="advice">
+      <div class="ptitle"><span>当前建议</span></div>
+      <div class="ins" id="ins"></div>
+      <div class="act idle" id="act">选庄家明牌，再点你的牌</div>
+      <div id="devWrap"></div>
+      <div class="sub" id="sub"></div>
+    </section>
+
+    <section class="panel result" id="result">
+      <div class="ptitle"><span>本局结果</span>
+        <span class="stakebox">每手 <input id="stakeInput" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false"></span>
+      </div>
+      <ul class="rlines" id="rlines"></ul>
+      <div class="rwait" id="rwait"></div>
+      <div class="rsum">
+        <div class="rnet" id="rnet"></div>
+        <div class="session" id="session"></div>
+      </div>
+      <div class="rfoot">
+        <button id="settleBtn" class="settle">结算 · 下一局<kbd>Enter</kbd></button>
+        <button id="resetStats" class="reset">清空战绩</button>
+      </div>
+    </section>
+
+    <section class="panel player">
+      <div class="ptitle"><span>我的牌</span><b id="handInfo"></b></div>
+      <div class="hands" id="hands"></div>
+      <div class="keypad" id="keypad"></div>
+      <div class="pacts">
+        <button id="dblBtn">加倍<kbd>D</kbd></button>
+        <button id="splitBtn">分牌<kbd>S</kbd></button>
+        <button id="addHandBtn">多开一手<kbd>M</kbd></button>
+        <button id="nextHandBtn">下一手<kbd>N</kbd></button>
+        <button id="insBtn">买保险<kbd>I</kbd></button>
+        <button id="undo3">↶ 撤销<kbd>⌫</kbd></button>
+      </div>
+      <div class="keyhint">键盘：A 2–9 0/T J Q K 我的牌 · Shift+牌键 庄家明牌 · Alt+牌键 庄家其他牌 · Z/X/C 其他玩家计数 · D 加倍 · S 分牌 · M 多开 · N 下一手 · I 保险 · ⌫ 撤销 · Enter 结算下一局 · Esc 关闭弹窗</div>
+    </section>
+  </main>
 </div>
 
-<div class="col colB">
-  <div id="updBanner" class="updbanner hidden">
-    <button id="updOpen">已更新到 <span class="appver"></span> · 查看新内容</button>
-    <button id="updClose" aria-label="关闭">×</button>
-  </div>
-  <section class="advice" id="advice">
-    <div class="ins" id="ins"></div>
-    <div class="act idle" id="act">选庄家明牌，再点你的牌</div>
-    <div id="devWrap"></div>
-    <div class="sub" id="sub"></div>
-  </section>
-
-  <section class="panel dealer">
-    <div class="ptitle">庄家明牌（点同一张可取消）<span class="desk-only"> · Shift+牌键</span></div>
-    <div class="grid5" id="dealerRow"></div>
-  </section>
-
-  <section class="actions">
-    <button id="splitBtn" class="splitbtn hidden">分牌 →<kbd>S</kbd></button>
-    <button id="nextHandBtn" class="nexthand hidden">下一手</button>
-    <button id="nextRound" class="primary">下一局<kbd>Enter</kbd></button>
-  </section>
-
-  <section class="panel shoepanel">
-    <div class="ptitle">整靴检测（验证游戏是否真的整靴发牌）</div>
-    <div id="shoeStat"></div>
-    <div class="foot mob-only">
-      一靴共有小牌(2–6) 120 张、中牌(7–9) 72 张、大牌(10–A) 120 张。只要你看到某类牌超过上限还没洗牌，就说明游戏中途洗过牌，计数作废。
-      已发过半后还会算 z 值：流水数离 0 太远（|z| ≥ 3）也说明游戏可能每局都洗牌。前提是每张牌都点了，漏点或多点都会误报。
-    </div>
-    <div class="foot mob-only">
-      规则：6副牌 · 庄家软17停 · BJ赔3:2 · 庄家偷看 · 可分牌后加倍 · 不可投降 · 最多3手。<br>
-      计数：Hi-Lo。剩余副数 =(312−已发)/52，保留1位小数，最小0.5；真数 = 流水数 / 剩余副数，保留1位小数。<br>
-      下注档位按真数向下取整（如 +1.9 仍按 +1 档）；偏离打法直接用显示的真数比较阈值。
-    </div>
-  </section>
-</div>
-
-<div class="col colC">
-  <section class="panel hand">
-    <div class="handline"><span class="ptitle">我的手牌</span><span id="handInfo"></span></div>
-    <div class="handcards" id="handCards"></div>
-    <div class="seg">
-      <button id="modeHand" class="on">我的手牌</button>
-      <button id="modeOther">庄家/其他牌<br><small>只计数</small><kbd>空格</kbd></button>
-    </div>
-    <div class="grid5 keypad" id="keypad"></div>
-    <div class="keyhint desk-only">键盘：A 2–9 0/T J Q K 记牌 · Shift+牌键 选庄家 · 空格 切换其他牌 · Z/X/C 计数 · ⌫ 撤销 · Enter 下一局 · S 分牌 · N 下一手 · Esc 关闭弹窗</div>
-  </section>
-  <section class="infopanel inforow">
-    <button id="openIntro">功能介绍</button>
-    <button id="openLog">更新日志 · <span class="appver"></span></button>
-  </section>
-</div>
-
-<!-- 功能介绍 / 更新日志 全屏页 -->
+<!-- 功能介绍 / 更新日志 -->
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-head">
     <div class="seg">
@@ -401,65 +456,78 @@
     <div id="paneIntro">
       <h3>一局怎么点</h3>
       <ol>
-        <li>点<b>庄家明牌</b>（点错直接改选，再点同一张是取消）。</li>
-        <li>点<b>你的两张牌</b>，上方立刻出现大字结论。要了牌就继续点新牌，结论随时更新。</li>
-        <li>庄家底牌、庄家补牌、别人的牌：切到<b>「庄家/其他牌」</b>再点，只计数不进手牌。也可以直接用顶部三个计数键。</li>
-        <li>这局结束点<b>「下一局」</b>：清手牌和庄家牌，计数保留。顶部会显示下一局该下几手、每手多少。</li>
-        <li>点错了随时<b>「撤销」</b>，可以一直往回撤，连误点的「下一局」也能撤回。</li>
-        <li>游戏洗牌或你换桌时，连点两下<b>「洗牌/换桌」</b>清零。</li>
+        <li><b>下注前</b>看顶部的下注建议（按你选的下注策略算）。</li>
+        <li><b>庄家明牌</b>：在庄家区左半点一下。点错直接改选，再点同一张是取消。</li>
+        <li><b>我的牌</b>：在下方牌键点你的两张牌，「当前建议」立刻告诉你要牌/停牌/加倍/分牌。要了牌就继续点。</li>
+        <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。多开了几手就点「多开一手」，每手分别录牌，点手牌框可以切换。</li>
+        <li><b>庄家其他牌</b>：庄家翻开底牌、补牌时，在庄家区右半依次点。庄家点数自动算出，到 17 点（含软 17）停。</li>
+        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。</li>
+        <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
+        <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）。</li>
       </ol>
+
+      <h3>下注策略</h3>
+      <p>能让你长期占优势的只有<b>结合算牌</b>的下注法：在真数高、你有优势时多下，没优势时少下或不下。</p>
+      <ul>
+        <li><b>原定档位</b>：真数 ≤+1 1手×1；+2 2手×1.5；+3 2–3手×3；+4 3手×4；≥+5 3手×6–8。</li>
+        <li><b>Hi-Lo 1–12 梯度</b>：只开 1 手，≤+1 1单位，+2 2，+3 4，+4 6，+5 8，≥+6 12。职业算牌的标准下注梯度。</li>
+        <li><b>跳入跳出（Wonging）</b>：真数 &lt; +1 不下注只看，≥ +1 按 1–12 梯度。只在有优势时下注，收益率最高。</li>
+        <li><b>半凯利</b>：按「优势 × 本金 ÷ 方差」算最优注额，再减半。本金越多、优势越大，下得越多。本金相对最低注偏小时大多是最低注。</li>
+        <li><b>平注</b>：每局 1 单位，作对照。</li>
+      </ul>
+      <p>另外收录了最有名的<b>加码法</b>：马丁格尔、帕罗利、1-3-2-6、达朗贝尔、斐波那契、奥斯卡磨。它们按上一局输赢调整注额，<b>不改变庄家优势</b>，只改变输赢的分布（比如马丁格尔常赢小钱、偶尔大亏）。结算后自动按战绩算下一注。</p>
+      <p>优势估算：这套规则真数 0 时庄家约占 0.4%，真数每 +1 你多约 0.5%，真数约 +1 时打平。</p>
+
+      <h3>打法</h3>
+      <ul>
+        <li><b>基本策略 + 偏离</b>（默认）：真数到阈值时改打法，标出橙色「偏离 · 真数 ≥ …」。</li>
+        <li><b>仅基本策略</b>：不看真数，永远不买保险。</li>
+        <li>三张牌以上不能加倍，自动改成要牌（软 18 改成停牌）。最多 3 手（含分牌和多开）。</li>
+      </ul>
+
+      <h3>本局结果怎么算</h3>
+      <ul>
+        <li>赢 1:1，Blackjack 3:2，加倍的手输赢翻倍，分牌后的 21 点不算 Blackjack。</li>
+        <li>庄家 Blackjack：你只输本金（偷看规则下不会有加倍/分牌）；你也是 Blackjack 则平。</li>
+        <li>保险：下半注，庄家 Blackjack 赔 2:1，否则输掉半注。</li>
+        <li>「每手」金额默认取开局时的下注建议，实际下注不同可以直接改。</li>
+      </ul>
 
       <h3>电脑上用</h3>
       <ul>
-        <li>宽屏自动变成三栏：左边计数和下注，中间结论和庄家牌，右边手牌键盘，一屏放下。</li>
-        <li>可以点鼠标，也可以用键盘：A 2–9 0/T J Q K 记牌；Shift+牌键 选庄家明牌；空格 切换「庄家/其他牌」；Z/X/C = 2–6/7–9/10–A 计数；⌫ 或 Ctrl+Z 撤销；Enter 下一局；S 分牌；N 下一手；Esc 关闭弹窗。</li>
-        <li>按键时对应按钮会闪一下，方便确认按对了。按住不放不会连发。</li>
+        <li>宽屏自动变成牌桌布局：左边计数和下注；右边庄家在上、当前建议和本局结果在中间、我的牌在下。一屏放下。</li>
+        <li>键盘：A 2–9 0/T J Q K 我的牌；Shift+牌键 庄家明牌；Alt+牌键 庄家其他牌；Z/X/C 其他玩家计数；D 加倍；S 分牌；M 多开一手；N 下一手；I 保险；⌫ 撤销；Enter 结算下一局；Esc 关闭弹窗。</li>
       </ul>
 
-      <h3>计数器（顶部常驻）</h3>
+      <h3>计数与整靴检测</h3>
       <ul>
-        <li>Hi-Lo：2–6 记 +1，7–9 记 0，10–A 记 −1。</li>
-        <li>剩余副数 =(312−已发)/52，最小 0.5；真数 = 流水数 / 剩余副数。</li>
-        <li>真数颜色：≤ −1 红，≥ +2 绿，其余灰。</li>
-        <li>数据存在本机浏览器，刷新、关掉再开都不丢。</li>
-      </ul>
-
-      <h3>下注建议</h3>
-      <ul>
-        <li>真数 ≤ +1：1手×1单位；+2：2手×1.5；+3：2–3手×3；+4：3手×4；≥ +5：3手×6–8。</li>
-        <li>真数按向下取整定档（+1.9 仍是 +1 档）。</li>
-        <li>真数 ≤ −1：红色提示「建议换桌重新洗牌」。</li>
-        <li>1单位金额和单手上限在下方设置里改，支持 50M、1.5B、5000万、1亿 这类写法。超过上限的档位显示「封顶」。</li>
-      </ul>
-
-      <h3>打法建议</h3>
-      <ul>
-        <li>结论：要牌 / 停牌 / 加倍 / 分牌 / 爆牌 / Blackjack。三张牌以上不能加倍，会自动改成要牌（软18改成停牌）。</li>
-        <li>真数达到阈值时按偏离打法给结论，并标出橙色「偏离 · 真数 ≥ …」和基本策略原本的打法。</li>
-        <li>庄家明牌是 A 时单独显示买不买保险（真数 ≥ +3 才买）。</li>
-        <li>对子会出现「分牌」按钮：分完先打第1手，打完点「下一手」。可以再分，最多 3 手。</li>
-      </ul>
-
-      <h3>整靴检测</h3>
-      <p>算牌只在游戏整靴发牌时有效。助手会统计你点过的小牌(2–6)/中牌(7–9)/大牌(10–A)：</p>
-      <ul>
-        <li>任何一类超过一靴的总数（120/72/120），说明游戏中途洗过牌：红色警告，计数作废。</li>
-        <li>发过半靴后流水数离 0 太远（|z| ≥ 3）：黄色提示，游戏可能每局都洗牌。</li>
-        <li>前提是每张牌都点了。漏点或多点会误报。</li>
+        <li>Hi-Lo：2–6 +1，7–9 0，10–A −1。剩余副数 =(312−已发)/52（最小 0.5），真数 = 流水数 / 剩余副数。</li>
+        <li>真数 ≤ −1 时提示换桌重新洗牌（算牌类下注策略）。</li>
+        <li>整靴检测：小/中/大牌超过一靴上限（120/72/120）说明游戏中途洗过牌，计数作废；过半靴后 |z| ≥ 3 说明可能每局都洗牌。</li>
       </ul>
 
       <h3>规则假设</h3>
-      <p>6副牌 · 发到切牌才洗 · 庄家软17停 · BJ 赔 3:2 · 庄家明牌 A/10 会偷看底牌 · 可分牌后加倍 · 不能投降 · 最多 3 手。规则不同时，策略可能不适用。</p>
+      <p>6副牌 · 发到切牌才洗 · 庄家软17停 · BJ 赔 3:2 · 庄家明牌 A/10 偷看底牌 · 可分牌后加倍 · 不能投降 · 最多 3 手。</p>
       <p class="ver">当前版本 <span class="appver"></span></p>
     </div>
     <div id="paneLog" class="hidden"></div>
   </div>
 </div>
 
-<!-- 版本与更新日志（与 CHANGELOG.md 保持一致，测试会核对） -->
 <script id="meta">
-var APP_VERSION = '1.3.0';
+var APP_VERSION = '2.0.0';
 var CHANGELOG = [
+  { v: '2.0.0', date: '2026-12-13', items: [
+    ['新增', '重新布局：庄家明牌和庄家其他牌（底牌/补牌）放在一起左右并排，我的牌集中在一起；电脑上是牌桌布局（庄家在上、玩家在下，当前建议和本局结果在中间）'],
+    ['新增', '本局结果：录入庄家其他牌后自动算庄家点数和每手输赢（加倍翻倍、BJ 3:2、分牌、保险 2:1），结算后记入战绩，可撤销'],
+    ['新增', '战绩：局数、胜负平、累计盈亏、当前本金'],
+    ['新增', '下注策略选择：原定档位、Hi-Lo 1–12 梯度、跳入跳出、半凯利、平注；另收录马丁格尔、帕罗利、1-3-2-6、达朗贝尔、斐波那契、奥斯卡磨（标注不改变期望）'],
+    ['新增', '打法选择：基本策略 + 偏离 / 仅基本策略'],
+    ['新增', '多开一手（最多 3 手）、加倍和保险记录、点手牌框切换当前手'],
+    ['新增', '快捷键：Alt+牌键 庄家其他牌，D 加倍，M 多开一手，I 保险，Enter 结算下一局'],
+    ['变更', '去掉「庄家/其他牌」模式切换：庄家的牌在庄家区点，其他玩家的牌用顶部三个计数键'],
+    ['变更', '数据升级到新格式，旧版本的计数和金额设置会自动带过来']
+  ] },
   { v: '1.3.0', date: '2026-12-13', items: [
     ['新增', '电脑三栏布局：左栏计数和下注、中栏结论和庄家牌、右栏手牌键盘，笔记本到 1080p 都一屏放下不用滚动'],
     ['新增', '键盘快捷键：A 2–9 0/T J Q K 记牌，Shift+牌键 选庄家，空格 切换其他牌，Z/X/C 计数，⌫ 撤销，Enter 下一局，S 分牌，N 下一手'],
@@ -487,6 +555,7 @@ if (typeof module !== 'undefined') module.exports = { APP_VERSION: APP_VERSION, 
 </script>
 
 <!-- 策略引擎：纯函数，无 DOM 依赖，测试脚本直接加载这一段 -->
+
 <script id="engine">
 var BJ = (function () {
   'use strict';
@@ -612,7 +681,7 @@ var BJ = (function () {
     return R('H'); // ≤8
   }
 
-  // 主入口。opts: {canSplit: 是否还能开新手(默认true), splitHand: 是否分牌后的手(默认false)}
+  // 主入口。opts: {canSplit: 是否还能开新手(默认true), splitHand: 是否分牌后的手(默认false), noDev: 只用基本策略}
   // 返回 null（信息不足）或 {act, basic, dev, hv}
   //   act: 'H' 要牌 / 'S' 停牌 / 'D' 加倍 / 'P' 分牌 / 'BUST' 爆牌 / 'BJ' Blackjack
   function decide(vals, up, tc, opts) {
@@ -624,7 +693,7 @@ var BJ = (function () {
     var canD = vals.length === 2;
     var canP = vals.length === 2 && hv.pair && opts.canSplit !== false;
     var b = strat(vals, up, tc, canD, canP, false);
-    var f = strat(vals, up, tc, canD, canP, true);
+    var f = strat(vals, up, tc, canD, canP, !opts.noDev);
     var isDev = f.act !== b.act;
     return { act: f.act, basic: b.act, dev: isDev ? f.dev : null, hv: hv };
   }
@@ -685,6 +754,182 @@ var BJ = (function () {
     return { over: over, z: z, suspect: z !== null && Math.abs(z) >= 3 };
   }
 
+  // ================= 庄家点数 / 本局结算 =================
+  // up: 庄家明牌 2..10，A=11；faces: 庄家其他牌（底牌+补牌）
+  function dealerHand(up, faces) {
+    if (!up) return null;
+    var vals = [up === 11 ? 1 : up].concat(faces.map(cardValue));
+    var hv = handValue(vals);
+    var bj = vals.length === 2 && hv.total === 21;
+    return { total: hv.total, soft: hv.soft, n: vals.length, bj: bj, bust: hv.total > 21, done: bj || hv.total >= 17 };
+  }
+  function isBlackjack(h) {
+    return !h.split && h.cards.length === 2 && handValue(h.cards.map(cardValue)).total === 21;
+  }
+  // round: {up, dealer:[牌面], hands:[{cards:[牌面], dbl, split}], ins, stake(每手本金)}
+  // 返回 {ready, why, hands:[{o, net} | null], insNet, net, dealer}
+  //   o: win 赢 / lose 输 / push 平 / bj Blackjack / bust 爆牌
+  // 庄家明牌 A/10 会偷看：玩家已经加倍/分牌/要过牌，说明庄家没有 BJ。
+  function settle(round) {
+    var stake = round.stake || 0;
+    var hands = round.hands.filter(function (h) { return h.cards.length > 0; });
+    if (!round.up) return { ready: false, why: '先选庄家明牌', hands: [] };
+    if (!hands.length) return { ready: false, why: '先录入你的牌', hands: [] };
+    var d = dealerHand(round.up, round.dealer);
+    var acted = round.hands.some(function (h) { return h.cards.length > 2 || h.dbl || h.split; });
+    var bjKnown = (round.up !== 10 && round.up !== 11) || d.n >= 2 || acted;
+    // 最多 3 手，所以分过的牌只可能来自同一个位置：位置数 = 没分的手 + (有分牌 ? 1 : 0)
+    var nSplit = hands.filter(function (h) { return h.split; }).length;
+    var spots = hands.length - nSplit + (nSplit ? 1 : 0);
+    var res = round.hands.map(function (h) {
+      if (h.cards.length < 2) return null;
+      var hv = handValue(h.cards.map(cardValue)), m = h.dbl ? 2 : 1;
+      if (d.bj) return isBlackjack(h) ? { o: 'push', net: 0 } : { o: 'lose', net: -stake };
+      if (hv.total > 21) return { o: 'bust', net: -stake * m };
+      if (isBlackjack(h)) return bjKnown ? { o: 'bj', net: 1.5 * stake } : null;
+      if (!d.done) return null;
+      if (d.bust || hv.total > d.total) return { o: 'win', net: stake * m };
+      if (hv.total < d.total) return { o: 'lose', net: -stake * m };
+      return { o: 'push', net: 0 };
+    });
+    var insNet = 0, insReady = true;
+    if (round.ins && round.up === 11) {
+      if (d.bj) insNet = stake * spots;              // 保险本金 = 半注，赔 2:1
+      else if (bjKnown) insNet = -stake / 2 * spots;
+      else insReady = false;
+    }
+    var missing = round.hands.some(function (h) { return h.cards.length < 2; });
+    var ready = !missing && insReady && res.every(function (r) { return r; });
+    var net = insNet;
+    res.forEach(function (r) { if (r) net += r.net; });
+    var why = '';
+    if (!ready) {
+      if (missing) why = '还有手牌不足两张';
+      else if (!d.done && d.n === 1) why = '录入庄家底牌和补牌后自动结算';
+      else if (!d.done) why = '庄家 ' + d.total + ' 点，继续录入补牌（到 17 点停）';
+      else why = '等待庄家底牌';
+    }
+    return { ready: ready, why: why, hands: res, insNet: insNet, net: net, dealer: d };
+  }
+
+  // ================= 下注策略 =================
+  // 优势估算（6副 S17 DAS 不投降 3:2 偷看）：真数 0 约 −0.4%，真数每 +1 约 +0.5%
+  function edgeAt(tc) { return Math.round((0.5 * tc - 0.4) * 100) / 100; }
+  var RAMP12 = [
+    { k: '≤ +1', u: 1 }, { k: '+2', u: 2 }, { k: '+3', u: 4 }, { k: '+4', u: 6 }, { k: '+5', u: 8 }, { k: '≥ +6', u: 12 }
+  ];
+  function rampIndex(tc) { var k = Math.floor(tc + 1e-9); return k <= 1 ? 0 : k >= 6 ? 5 : k - 1; }
+  var BET_STRATS = [
+    { id: 'tiers', kind: 'count', name: '原定档位（加注+多开）',
+      desc: '你最初定的方案：真数高时既加注又多开手数，放大优势局的总投入。' },
+    { id: 'ramp', kind: 'count', name: 'Hi-Lo 1–12 梯度',
+      desc: '职业算牌标准做法：只开 1 手，真数每升 1 档加注，最高 12 单位。在负真数时最低注坐着打。' },
+    { id: 'wong', kind: 'count', name: '跳入跳出（Wonging）',
+      desc: '真数 < +1 不下注、只看牌计数；≥ +1 才按 1–12 梯度下注。只玩有优势的局，单位时间收益最高。能跳过牌局时用。' },
+    { id: 'kelly', kind: 'count', name: '半凯利（按优势×本金）',
+      desc: '按当前优势和本金算出使本金长期增长最快的注额（凯利公式），只下一半降低波动。数学上最优的下注法。' },
+    { id: 'flat', kind: 'flat', name: '平注（对照）',
+      desc: '每局固定 1 单位，只靠打法。用来和其他策略对比。' },
+    { id: 'martingale', kind: 'prog', name: '马丁格尔（输了翻倍）',
+      desc: '输一局下注翻倍，赢一局回到 1 单位。常赢小钱，但连输几局就撞上桌台上限、一次亏大。' },
+    { id: 'paroli', kind: 'prog', name: '帕罗利（赢了翻倍，三连胜收手）',
+      desc: '反马丁：赢了翻倍，连赢 3 局或输一局回到 1 单位。用赢来的钱加注，亏损有限。' },
+    { id: 'p1326', kind: 'prog', name: '1-3-2-6（连胜递进）',
+      desc: '连赢时依次下 1、3、2、6 单位，输一局或打完一轮回到 1。连胜时多赚，回撤小。' },
+    { id: 'dalembert', kind: 'prog', name: '达朗贝尔（输 +1 赢 −1）',
+      desc: '输一局加 1 单位，赢一局减 1 单位（最少 1）。比马丁温和。' },
+    { id: 'fibonacci', kind: 'prog', name: '斐波那契（输进一步，赢退两步）',
+      desc: '按 1、1、2、3、5、8… 下注：输了进一项，赢了退两项。' },
+    { id: 'oscar', kind: 'prog', name: '奥斯卡磨（每轮只求赢 1 单位）',
+      desc: '一轮目标只赢 1 单位：输了注额不变，赢了加 1 单位，到 +1 就重新开始。' }
+  ];
+  function betStrat(id) {
+    for (var i = 0; i < BET_STRATS.length; i++) if (BET_STRATS[i].id === id) return BET_STRATS[i];
+    return BET_STRATS[0];
+  }
+  // 回放历史输赢（W/L/P），算出加码法下一局的单位数
+  function progUnits(id, outcomes, maxU) {
+    var FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233];
+    var SEQ = [1, 3, 2, 6];
+    var b = 1, i = 0, w = 0, p = 0, losses = 0, reset = false;
+    for (var k = 0; k < outcomes.length; k++) {
+      var o = outcomes[k];
+      if (o === 'P') continue;
+      reset = false;
+      losses = o === 'L' ? losses + 1 : 0;
+      if (id === 'martingale') { b = o === 'L' ? b * 2 : 1; if (b > maxU) { b = 1; reset = true; } }
+      else if (id === 'paroli') { if (o === 'W') { w++; if (w >= 3) { w = 0; b = 1; } else b *= 2; } else { w = 0; b = 1; } }
+      else if (id === 'p1326') { i = o === 'W' ? (i + 1) % 4 : 0; b = SEQ[i]; }
+      else if (id === 'dalembert') { b = o === 'L' ? b + 1 : Math.max(1, b - 1); }
+      else if (id === 'fibonacci') { i = o === 'L' ? Math.min(i + 1, FIB.length - 1) : Math.max(0, i - 2); b = FIB[i]; }
+      else if (id === 'oscar') {
+        if (o === 'W') { p += b; if (p >= 1) { p = 0; b = 1; } else b = Math.min(b + 1, 1 - p); }
+        else p -= b;
+      }
+    }
+    var note = '';
+    if (id === 'martingale') note = reset ? '翻倍超过上限，已重置为 1 单位' : losses ? '已连输 ' + losses + ' 局' : '从 1 单位开始';
+    else if (id === 'paroli') note = w ? '已连赢 ' + w + ' 局（3 连胜收手）' : '从 1 单位开始';
+    else if (id === 'p1326') note = '1-3-2-6 第 ' + (i + 1) + ' 步';
+    else if (id === 'dalembert') note = '当前 ' + b + ' 单位';
+    else if (id === 'fibonacci') note = '数列第 ' + (i + 1) + ' 项';
+    else if (id === 'oscar') note = p ? '本轮 ' + (p > 0 ? '+' : '') + p + ' 单位，目标 +1' : '新一轮，目标 +1 单位';
+    var capped = b > maxU;
+    if (capped) { b = maxU; note += ' · 已到单手上限'; }
+    return { u: b, note: note };
+  }
+  // ctx: {tc, unit, cap, bankroll, outcomes:[W/L/P...]}
+  // 返回 {id, kind, hMin, hMax, uMin, uMax, sit 观望, leave 建议换桌, edge 优势%, note, ramp, perHand, perHandMax, capped, totalMin, totalMax}
+  function betPlan(id, ctx) {
+    var S = betStrat(id);
+    var tc = ctx.tc, unit = ctx.unit, cap = ctx.cap > 0 ? ctx.cap : Infinity;
+    var maxU = Math.max(1, Math.floor(cap / unit + 1e-9));
+    var P = { id: S.id, kind: S.kind, hMin: 1, hMax: 1, uMin: 1, uMax: 1, sit: false, leave: false,
+              edge: edgeAt(tc), note: '', ramp: null };
+    var edgeTxt = '当前优势约 ' + (P.edge > 0 ? '+' : '') + P.edge.toFixed(1) + '%';
+    if (S.kind === 'count') P.leave = tc <= -1;
+    if (S.id === 'tiers') {
+      var ti = betTierIndex(tc), T = TIERS[ti];
+      P.hMin = T.hMin; P.hMax = T.hMax; P.uMin = T.uMin; P.uMax = T.uMax;
+      P.ramp = TIERS.map(function (t, j) {
+        return { k: t.key, v: (t.hMin === t.hMax ? t.hMin : t.hMin + '–' + t.hMax) + '手×' + (t.uMin === t.uMax ? t.uMin : t.uMin + '–' + t.uMax), cur: j === ti };
+      });
+      P.note = edgeTxt;
+    } else if (S.id === 'ramp' || S.id === 'wong') {
+      var ri = rampIndex(tc);
+      P.uMin = P.uMax = RAMP12[ri].u;
+      if (S.id === 'wong') {
+        P.sit = tc < 1;
+        P.ramp = [{ k: '< +1', v: '观望', cur: P.sit }].concat(RAMP12.map(function (r, j) {
+          return { k: j === 0 ? '+1' : r.k, v: r.u + '单位', cur: !P.sit && j === ri };
+        }));
+      } else {
+        P.ramp = RAMP12.map(function (r, j) { return { k: r.k, v: r.u + '单位', cur: j === ri }; });
+      }
+      P.note = edgeTxt;
+    } else if (S.id === 'kelly') {
+      var e = P.edge / 100, bank = ctx.bankroll > 0 ? ctx.bankroll : 0;
+      var full = e > 0 ? bank * e / 1.32 : 0, half = full / 2;
+      var u = Math.floor(half / unit * 2) / 2;
+      P.uMin = P.uMax = Math.max(1, u);
+      P.note = e > 0
+        ? edgeTxt + ' · 满凯利 ' + fmtMoney(full) + ' · 半凯利 ' + fmtMoney(half) + (u < 1 ? '（低于 1 单位，按最低注）' : '')
+        : edgeTxt + ' · 没有优势，按最低注';
+    } else if (S.kind === 'prog') {
+      var r = progUnits(S.id, ctx.outcomes || [], maxU);
+      P.uMin = P.uMax = r.u;
+      P.note = r.note + ' · 不改变庄家优势';
+    } else {
+      P.note = '每局 1 单位';
+    }
+    P.perHand = Math.min(P.uMin * unit, cap);
+    P.perHandMax = Math.min(P.uMax * unit, cap);
+    P.capped = P.uMax * unit > cap;
+    P.totalMin = P.sit ? 0 : P.hMin * P.perHand;
+    P.totalMax = P.sit ? 0 : P.hMax * P.perHandMax;
+    return P;
+  }
+
   function trim(x) { return String(Number(x.toFixed(2))); }
   function fmtMoney(v) {
     var a = Math.abs(v);
@@ -708,7 +953,9 @@ var BJ = (function () {
     cardValue: cardValue, hilo: hilo, decksLeft: decksLeft, trueCount: trueCount,
     handValue: handValue, decide: decide, insurance: insurance,
     betTierIndex: betTierIndex, betAdvice: betAdvice, fmtMoney: fmtMoney, parseMoney: parseMoney,
-    SHOE_LIMIT: SHOE_LIMIT, shoeCheck: shoeCheck
+    SHOE_LIMIT: SHOE_LIMIT, shoeCheck: shoeCheck,
+    dealerHand: dealerHand, isBlackjack: isBlackjack, settle: settle,
+    edgeAt: edgeAt, RAMP12: RAMP12, BET_STRATS: BET_STRATS, betStrat: betStrat, progUnits: progUnits, betPlan: betPlan
   };
 })();
 if (typeof module !== 'undefined') module.exports = BJ;
@@ -718,137 +965,196 @@ if (typeof module !== 'undefined') module.exports = BJ;
 <script>
 (function () {
   'use strict';
-  var KEY = 'bj-helper-v1';
-  var SEEN_KEY = 'bj-helper-seen-version';
-  var hadData = false, seenVer = null;
-  try { hadData = localStorage.getItem(KEY) != null; seenVer = localStorage.getItem(SEEN_KEY); } catch (e) {}
+  var KEY = 'bj-helper-v2', OLD_KEY = 'bj-helper-v1', SEEN_KEY = 'bj-helper-seen-version';
   var FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+  var DFACES = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'A'];
   var UPS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   var ACT_TEXT = { H: '要牌', S: '停牌', D: '加倍', P: '分牌', BUST: '爆牌', BJ: 'Blackjack!' };
+  var O_TEXT = { win: '赢', lose: '输', push: '平', bj: 'Blackjack', bust: '爆牌' };
   var MAX_HANDS = 3;
+  var hadData = false, seenVer = null;
+  try {
+    hadData = localStorage.getItem(KEY) != null || localStorage.getItem(OLD_KEY) != null;
+    seenVer = localStorage.getItem(SEEN_KEY);
+  } catch (e) {}
 
-  function fresh(unit, cap) {
-    return { log: [], hand: [], dealer: null, pending: [], hands: 1, mode: 'hand', unit: unit || 5e7, cap: cap || 1e9 };
+  // ---------- 状态 ----------
+  function newHand(cards, split) { return { cards: cards || [], dbl: false, split: !!split }; }
+  function newRound() { return { up: null, dealer: [], hands: [newHand()], cur: 0, ins: false, stake: null }; }
+  function fresh(k) {
+    k = k || {};
+    return { log: [], round: newRound(), hist: k.hist || [], unit: k.unit || 5e7, cap: k.cap || 1e9, bank0: k.bank0 || 5e9,
+             betStrat: k.betStrat || 'tiers', playStrat: k.playStrat || 'dev' };
   }
+  function cat(h, sgn) { return h > 0 ? [sgn, 0, 0] : h === 0 ? [0, sgn, 0] : [0, 0, sgn]; }
+  function addCat(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
   function load() {
     try {
       var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.log) && Array.isArray(s.hand)) {
-        if (!Array.isArray(s.pending)) s.pending = [];
-        if (!s.hands) s.hands = 1;
-        if (!(s.unit > 0)) s.unit = 5e7;
-        if (!(s.cap > 0)) s.cap = 1e9;
-        if (s.mode !== 'other') s.mode = 'hand';
-        return s;
+      if (s && Array.isArray(s.log) && s.round && Array.isArray(s.round.hands)) {
+        var d = fresh(s);
+        d.log = s.log; d.round = s.round;
+        return d;
+      }
+      // 从 v1 迁移：计数合成一条记录，金额设置保留
+      var o = JSON.parse(localStorage.getItem(OLD_KEY));
+      if (o && Array.isArray(o.log)) {
+        var m = fresh({ unit: o.unit, cap: o.cap });
+        var t = { d: 0, n: 0, c: [0, 0, 0] };
+        o.log.forEach(function (e) {
+          t.d += e.d || 0; t.n += e.n || 0;
+          t.c = addCat(t.c, e.c || (e.n === 1 ? cat(e.d, 1) : [0, 0, 0]));
+        });
+        if (t.n || t.d) m.log.push({ d: t.d, n: t.n, c: t.c, s: newRound() });
+        return m;
       }
     } catch (e) {}
     return fresh();
   }
   var S = load();
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  var R = S.round;
+  function save() { S.round = R; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
 
-  // 每一步记录：计数增量 d、张数增量 n、分类增量 c=[小牌,中牌,大牌]、动作前的界面快照 s（撤销时整体恢复）
-  function snap() { return { hand: S.hand.slice(), dealer: S.dealer, pending: S.pending.slice(), hands: S.hands }; }
-  function cat(h, sgn) { return h > 0 ? [sgn, 0, 0] : h === 0 ? [0, sgn, 0] : [0, 0, sgn]; }
-  function addCat(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
-  function record(d, n, c) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: snap() }); }
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  // 每一步：计数增量 d、张数增量 n、分类增量 c、动作前的本局快照 s、是否写入了战绩 h
+  function record(d, n, c, h) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: clone(R), h: h ? 1 : 0 }); }
   function totals() {
-    var rc = 0, dealt = 0, low = 0, neu = 0, high = 0;
-    for (var i = 0; i < S.log.length; i++) {
-      var e = S.log[i];
-      rc += e.d; dealt += e.n;
-      var c = e.c || (e.n === 1 ? cat(e.d, 1) : [0, 0, 0]); // 兼容旧数据
-      low += c[0]; neu += c[1]; high += c[2];
-    }
-    return { rc: rc, dealt: dealt, low: low, neu: neu, high: high };
+    var rc = 0, dealt = 0, c = [0, 0, 0];
+    for (var i = 0; i < S.log.length; i++) { var e = S.log[i]; rc += e.d; dealt += e.n; c = addCat(c, e.c || [0, 0, 0]); }
+    return { rc: rc, dealt: dealt, low: c[0], neu: c[1], high: c[2] };
   }
-  function buzz() { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }
+  function tcNow() { var t = totals(); return BJ.trueCount(t.rc, t.dealt); }
+  function sessionNet() { var s = 0; S.hist.forEach(function (h) { s += h.net; }); return s; }
+  function plan() {
+    return BJ.betPlan(S.betStrat, { tc: tcNow(), unit: S.unit, cap: S.cap, bankroll: S.bank0 + sessionNet(),
+                                    outcomes: S.hist.map(function (h) { return h.o; }) });
+  }
+  function hand() { return R.hands[R.cur]; }
+  function vals(h) { return h.cards.map(BJ.cardValue); }
   function upVal(up) { return up === 11 ? 1 : up; }
   function upFace(up) { return up === 11 ? 'A' : String(up); }
   function $(id) { return document.getElementById(id); }
+  function buzz() { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }
+  function money(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + BJ.fmtMoney(Math.abs(v)); }
 
   // ---------- 动作 ----------
+  function ensureStake() { if (R.stake == null) R.stake = plan().perHand; }
   function countOnly(d) { record(d, 1, cat(d, 1)); }
-  function tapCard(face) {
+  function tapMine(face) {
     var h = BJ.hilo(BJ.cardValue(face));
-    record(h, 1, cat(h, 1));
-    if (S.mode === 'hand') S.hand.push(face);
+    ensureStake(); record(h, 1, cat(h, 1));
+    hand().cards.push(face);
+    autoAdvance();
   }
-  function tapDealer(up) {
+  function tapUp(up) {
     var h = BJ.hilo(upVal(up));
-    if (S.dealer === up) {            // 再点一次 = 取消
-      record(-h, -1, cat(h, -1));
-      S.dealer = null;
-    } else if (S.dealer == null) {
-      record(h, 1, cat(h, 1));
-      S.dealer = up;
-    } else {                          // 改选 = 更正，不多算张数
-      var old = BJ.hilo(upVal(S.dealer));
-      record(h - old, 0, addCat(cat(h, 1), cat(old, -1)));
-      S.dealer = up;
-    }
+    ensureStake();
+    if (R.up === up) { record(-h, -1, cat(h, -1)); R.up = null; }
+    else if (R.up == null) { record(h, 1, cat(h, 1)); R.up = up; }
+    else { var old = BJ.hilo(upVal(R.up)); record(h - old, 0, addCat(cat(h, 1), cat(old, -1))); R.up = up; }
   }
-  function handVals() { return S.hand.map(BJ.cardValue); }
-  function canSplitNow() {
-    var v = handVals();
-    return v.length === 2 && v[0] === v[1] && S.hands < MAX_HANDS;
+  function tapDealer(face) {
+    var h = BJ.hilo(BJ.cardValue(face));
+    ensureStake(); record(h, 1, cat(h, 1));
+    R.dealer.push(face);
   }
+  // 当前手结束（爆牌 / 21 点 / 加倍后拿到牌）时自动切到下一手
+  function autoAdvance() {
+    var h = hand(), t = BJ.handValue(vals(h)).total;
+    if ((t >= 21 || (h.dbl && h.cards.length >= 3)) && R.cur < R.hands.length - 1) R.cur++;
+  }
+  function canDbl() { var h = hand(); return h.cards.length === 2 || (h.dbl && h.cards.length <= 3); }
+  function toggleDbl() { if (!canDbl()) return; record(0, 0); hand().dbl = !hand().dbl; }
+  function canSplit() { var v = vals(hand()); return v.length === 2 && v[0] === v[1] && R.hands.length < MAX_HANDS; }
   function doSplit() {
-    if (!canSplitNow()) return;
+    if (!canSplit()) return;
     record(0, 0);
-    S.pending.push(S.hand[1]);
-    S.hand = [S.hand[0]];
-    S.hands++;
+    var h = hand();
+    R.hands.splice(R.cur + 1, 0, newHand([h.cards[1]], true));
+    h.cards = [h.cards[0]]; h.split = true; h.dbl = false;
   }
-  function nextHand() {
-    if (!S.pending.length) return;
-    record(0, 0);
-    S.hand = [S.pending.shift()];
-  }
-  function nextRound() {
-    if (!S.hand.length && S.dealer == null && !S.pending.length && S.hands === 1) { S.mode = 'hand'; return; }
-    record(0, 0);
-    S.hand = []; S.dealer = null; S.pending = []; S.hands = 1; S.mode = 'hand';
+  function canAdd() { return R.hands.length < MAX_HANDS && R.hands[R.hands.length - 1].cards.length > 0; }
+  function addHand() { if (!canAdd()) return; record(0, 0); R.hands.push(newHand()); R.cur = R.hands.length - 1; }
+  function canNext() { return R.cur < R.hands.length - 1; }
+  function nextHand() { if (!canNext()) return; record(0, 0); R.cur++; }
+  function selectHand(i) { if (i !== R.cur) { record(0, 0); R.cur = i; } }
+  function canIns() { return R.up === 11; }
+  function toggleIns() { if (!canIns()) return; record(0, 0); R.ins = !R.ins; }
+  function roundEmpty() { return R.up == null && !R.dealer.length && R.hands.length === 1 && !R.hands[0].cards.length; }
+  function settleNext() {
+    if (roundEmpty()) return;
+    var res = BJ.settle(R);
+    if (res.ready) {
+      record(0, 0, null, true);
+      S.hist.push({ net: res.net, o: res.net > 0 ? 'W' : res.net < 0 ? 'L' : 'P', stake: R.stake, tc: tcNow() });
+    } else {
+      record(0, 0);
+    }
+    R = newRound();
   }
   function undo() {
     var e = S.log.pop();
     if (!e) return;
-    S.hand = e.s.hand; S.dealer = e.s.dealer; S.pending = e.s.pending; S.hands = e.s.hands;
+    R = e.s;
+    if (e.h && S.hist.length) S.hist.pop();
   }
   function act(fn) { return function () { fn.apply(null, arguments); buzz(); save(); render(); }; }
 
   // ---------- 渲染 ----------
   function sign(x) { return x > 0 ? '+' + x.toFixed(1) : x < 0 ? '−' + Math.abs(x).toFixed(1) : '0.0'; }
   function tcClass(tc) { return tc <= -1 ? 'neg' : tc >= 2 ? 'pos' : 'neu'; }
+  function chip(f, cls) { var c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); c.textContent = f; return c; }
+  function amount(lo, hi) { return lo === hi ? BJ.fmtMoney(lo) : BJ.fmtMoney(lo) + '–' + BJ.fmtMoney(hi); }
 
   function render() {
     var t = totals();
-    var decks = BJ.decksLeft(t.dealt);
     var tc = BJ.trueCount(t.rc, t.dealt);
+    var P = plan();
+    R = S.round = R;
 
+    // 计数
     $('rc').textContent = t.rc > 0 ? '+' + t.rc : t.rc < 0 ? '−' + Math.abs(t.rc) : '0';
     $('dealt').textContent = t.dealt;
-    $('decks').textContent = decks.toFixed(1);
+    $('decks').textContent = BJ.decksLeft(t.dealt).toFixed(1);
     var cls = tcClass(tc);
     $('tc').textContent = sign(tc);
     $('tc').className = 'val tc-' + cls;
     $('tcBox').className = 'stat tc' + (cls === 'neg' ? ' tc-neg-bg' : cls === 'pos' ? ' tc-pos-bg' : '');
-    $('undo').disabled = S.log.length === 0;
+    $('undo').disabled = $('undo3').disabled = !S.log.length;
 
-    // 下注
-    var b = BJ.betAdvice(tc, S.unit, S.cap);
+    // 下注建议
     var bet = $('bet');
-    if (b.leave) {
+    if (P.leave) {
       bet.className = 'bet alarm';
       $('bet1').textContent = '⚠ 建议换桌重新洗牌';
       $('bet2').textContent = '若继续：1手 × ' + BJ.fmtMoney(Math.min(S.unit, S.cap));
+    } else if (P.sit) {
+      bet.className = 'bet sit';
+      $('bet1').textContent = '观望 · 本局不下注';
+      $('bet2').textContent = '真数 < +1，只看牌计数（不能跳过就最低注）';
     } else {
       bet.className = 'bet';
-      $('bet1').textContent = b.hands + '手 × ' + b.amount;
-      $('bet2').textContent = (b.capped ? '已按上限封顶 · ' : '下一局 · ' + b.units + '单位/手 · ') + '合计 ' +
-        (b.totalMin === b.totalMax ? BJ.fmtMoney(b.totalMin) : BJ.fmtMoney(b.totalMin) + '–' + BJ.fmtMoney(b.totalMax));
+      var hands = P.hMin === P.hMax ? P.hMin : P.hMin + '–' + P.hMax;
+      $('bet1').textContent = hands + '手 × ' + amount(P.perHand, P.perHandMax);
+      $('bet2').textContent = BJ.betStrat(S.betStrat).name.replace(/（.*/, '') + (P.capped ? ' · 已封顶' : '') +
+        ' · 合计 ' + amount(P.totalMin, P.totalMax);
     }
-    renderTiers(b.tier);
+
+    // 策略说明
+    var st = BJ.betStrat(S.betStrat);
+    if (document.activeElement !== $('betStrat')) $('betStrat').value = S.betStrat;
+    $('playStrat').value = S.playStrat;
+    $('stratNote').innerHTML = esc(st.desc) +
+      (st.kind === 'prog' ? '<br><span class="warn">⚠ 加码法不改变庄家优势，长期期望仍为负。</span>' : '') +
+      '<br><span class="plan">' + esc(P.note) + '</span>';
+    $('ramp').innerHTML = (P.ramp || []).map(function (r) {
+      return '<span' + (r.cur ? ' class="cur"' : '') + '>' + esc(r.k) + ' ' + esc(r.v) + '</span>';
+    }).join('');
+
+    // 设置
+    [['unitInput', 'unit'], ['capInput', 'cap'], ['bankInput', 'bank0']].forEach(function (f) {
+      if (document.activeElement !== $(f[0])) $(f[0]).value = BJ.fmtMoney(S[f[1]]);
+    });
 
     // 整靴检测
     var sc = BJ.shoeCheck(t.low, t.neu, t.high);
@@ -859,187 +1165,238 @@ if (typeof module !== 'undefined') module.exports = BJ;
     } else if (sc.suspect) {
       al.className = 'shoealert soft';
       al.textContent = '⚠ 流水数对整靴来说偏离过大（z=' + sc.z + '）：游戏可能不是整靴发牌，算牌或无效';
-    } else {
-      al.className = 'shoealert hidden';
-      al.textContent = '';
-    }
-    $('shoeStat').innerHTML =
-      '已见 小牌 <b>' + t.low + '</b>/' + BJ.SHOE_LIMIT.low +
-      ' · 中牌 <b>' + t.neu + '</b>/' + BJ.SHOE_LIMIT.neu +
-      ' · 大牌 <b>' + t.high + '</b>/' + BJ.SHOE_LIMIT.high +
+    } else { al.className = 'shoealert hidden'; al.textContent = ''; }
+    $('shoeStat').innerHTML = '已见 小牌 <b>' + t.low + '</b>/120 · 中牌 <b>' + t.neu + '</b>/72 · 大牌 <b>' + t.high + '</b>/120' +
       (sc.z !== null ? ' · z=' + sc.z : '');
 
     // 庄家
-    var dbtns = $('dealerRow').children;
-    for (var i = 0; i < dbtns.length; i++) dbtns[i].classList.toggle('sel', +dbtns[i].dataset.up === S.dealer);
-
-    // 模式
-    $('modeHand').classList.toggle('on', S.mode === 'hand');
-    $('modeOther').classList.toggle('on', S.mode === 'other');
-    $('keypad').classList.toggle('other', S.mode === 'other');
-
-    // 手牌
-    var vals = handVals();
-    var hc = $('handCards');
-    hc.innerHTML = '';
-    if (!S.hand.length) {
-      var h = document.createElement('span');
-      h.className = 'hint';
-      h.textContent = S.mode === 'other' ? '其他牌模式：点牌只计数，不进手牌' : '点下方牌面加入手牌';
-      hc.appendChild(h);
+    Array.prototype.forEach.call($('upPad').children, function (b) { b.classList.toggle('sel', +b.dataset.up === R.up); });
+    $('upInfo').textContent = R.up ? upFace(R.up) : '';
+    var dl = $('dealerLine');
+    dl.innerHTML = '';
+    var dh = BJ.dealerHand(R.up, R.dealer);
+    if (R.up) dl.appendChild(chip(upFace(R.up), 'up'));
+    R.dealer.forEach(function (f) { dl.appendChild(chip(f)); });
+    if (dh && R.dealer.length) {
+      var tot = document.createElement('span');
+      tot.className = 'dtotal' + (dh.bust ? ' bust' : dh.bj ? ' bj' : '');
+      tot.textContent = '= ' + (dh.bj ? 'Blackjack' : dh.bust ? dh.total + ' 爆' : (dh.soft ? '软 ' : '') + dh.total + (dh.done ? ' 停' : ''));
+      dl.appendChild(tot);
+    } else if (!R.dealer.length) {
+      var hint = document.createElement('span');
+      hint.textContent = R.up ? '轮到庄家时依次点底牌、补牌' : '先选明牌';
+      dl.appendChild(hint);
     }
-    S.hand.forEach(function (f, idx) {
-      var c = document.createElement('span');
-      c.className = 'chip' + (S.hands > 1 && idx === 0 ? ' split' : '');
-      c.textContent = f;
-      hc.appendChild(c);
+
+    // 结算
+    var res = BJ.settle(R);
+
+    // 我的牌
+    var hs = $('hands');
+    hs.innerHTML = '';
+    R.hands.forEach(function (h, i) {
+      var box = document.createElement('div');
+      box.className = 'hbox' + (i === R.cur ? ' cur' : '');
+      var hv = h.cards.length ? BJ.handValue(vals(h)) : null;
+      var tags = (h.split ? '<span class="tag">分</span>' : '') + (h.dbl ? '<span class="tag">加倍</span>' : '');
+      var r = res.hands && res.hands[i];
+      box.innerHTML = '<div class="hh"><span>第' + (i + 1) + '手' + tags + '</span>' +
+        (r ? '<span class="o-' + r.o + '">' + O_TEXT[r.o] + '</span>' : '') + '</div><div class="hc"></div><div class="ht"></div>';
+      h.cards.forEach(function (f) { box.children[1].appendChild(chip(f)); });
+      box.children[2].textContent = !hv ? (i === R.cur ? '点下方牌键' : '空') :
+        BJ.isBlackjack(h) ? 'Blackjack' : hv.total > 21 ? hv.total + ' 爆' : (hv.soft ? '软 ' : '硬 ') + hv.total;
+      box.addEventListener('click', act(function () { selectHand(i); }));
+      hs.appendChild(box);
     });
-    var info = '';
-    if (vals.length) {
-      var hv = BJ.handValue(vals);
-      info = (hv.pair ? '对子 · ' : '') + (hv.soft ? '软 ' : '硬 ') + hv.total;
-      if (hv.total > 21) info = '硬 ' + hv.total + ' 爆';
-    }
-    if (S.hands > 1) info = '第' + (S.hands - S.pending.length) + '/' + S.hands + '手 · ' + info;
-    $('handInfo').textContent = info;
+    var cur = hand();
+    $('handInfo').textContent = R.hands.length > 1 ? '正在录第 ' + (R.cur + 1) + ' 手' : '';
 
-    // 建议
-    renderAdvice(vals, tc);
+    // 当前建议
+    var r0 = renderAdvice(tc);
 
-    // 按钮
-    var r = BJ.decide(vals, S.dealer, tc, { canSplit: S.hands < MAX_HANDS, splitHand: S.hands > 1 });
-    var sb = $('splitBtn');
-    sb.classList.toggle('hidden', !canSplitNow());
-    sb.classList.toggle('hot', !!(r && r.act === 'P'));
-    $('nextHandBtn').classList.toggle('hidden', !S.pending.length);
-    $('nextHandBtn').textContent = '下一手（待打 ' + S.pending.length + '）';
+    // 操作按钮
+    $('dblBtn').disabled = !canDbl();
+    $('dblBtn').classList.toggle('on', cur.dbl);
+    $('dblBtn').classList.toggle('hot', !cur.dbl && !!r0 && r0.act === 'D');
+    $('splitBtn').disabled = !canSplit();
+    $('splitBtn').classList.toggle('hot', !!r0 && r0.act === 'P' && canSplit());
+    $('addHandBtn').disabled = !canAdd();
+    $('nextHandBtn').disabled = !canNext();
+    $('insBtn').disabled = !canIns();
+    $('insBtn').classList.toggle('on', R.ins);
+    $('insBtn').firstChild.textContent = R.ins ? '已买保险' : '买保险';
+
+    // 本局结果
+    renderResult(res);
   }
 
-  function renderAdvice(vals, tc) {
+  function renderAdvice(tc) {
     var actEl = $('act'), sub = $('sub'), ins = $('ins'), devWrap = $('devWrap');
-    devWrap.innerHTML = '';
-    sub.textContent = '';
-
-    // 保险（庄家 A、开局时）
-    var iv = (S.dealer === 11 && S.hand.length <= 2 && S.hands === 1) ? BJ.insurance(S.dealer, tc) : null;
-    if (iv && iv.take) {
+    devWrap.innerHTML = ''; sub.textContent = '';
+    var noDev = S.playStrat === 'basic';
+    var opening = R.dealer.length === 0 && R.hands.every(function (h) { return h.cards.length <= 2 && !h.split; });
+    var iv = R.up === 11 && opening ? BJ.insurance(11, tc) : null;
+    if (iv && iv.take && !noDev) {
       ins.className = 'ins take';
       ins.innerHTML = '买保险 <span class="dev">偏离 · 真数 ' + iv.dev + '</span>';
     } else if (iv) {
-      ins.className = 'ins';
-      ins.textContent = '不买保险（真数 < +3）';
-    } else {
-      ins.className = 'ins'; ins.textContent = '';
-    }
+      ins.className = 'ins'; ins.textContent = noDev ? '不买保险（基本策略）' : '不买保险（真数 < +3）';
+    } else { ins.className = 'ins'; ins.textContent = ''; }
 
-    var r = BJ.decide(vals, S.dealer, tc, { canSplit: S.hands < MAX_HANDS, splitHand: S.hands > 1 });
+    var h = hand(), v = vals(h);
+    var multi = R.hands.length > 1 ? '第' + (R.cur + 1) + '手 · ' : '';
+    if (R.dealer.length) {
+      actEl.className = 'act idle'; actEl.textContent = '庄家行动中 · 看本局结果';
+      return null;
+    }
+    var r = BJ.decide(v, R.up, tc, { canSplit: R.hands.length < MAX_HANDS, splitHand: h.split, noDev: noDev });
     if (!r) {
       actEl.className = 'act idle';
-      if (S.dealer == null && vals.length < 2) actEl.textContent = '选庄家明牌，再点你的牌';
-      else if (S.dealer == null) actEl.textContent = '请选庄家明牌';
-      else actEl.textContent = vals.length === 0 ? '点你的两张牌' : '再点 1 张牌';
-      return;
+      if (R.up == null && v.length < 2) actEl.textContent = '选庄家明牌，再点你的牌';
+      else if (R.up == null) actEl.textContent = '请选庄家明牌';
+      else actEl.textContent = multi + (v.length === 0 ? '点你的两张牌' : '再点 1 张牌');
+      return null;
     }
     actEl.className = 'act act-' + r.act;
     actEl.textContent = ACT_TEXT[r.act];
     if (r.dev) {
       devWrap.innerHTML = '<span class="dev">偏离 · 真数 ' + r.dev + '</span>';
-      sub.textContent = '基本策略为「' + ACT_TEXT[r.basic] + '」 · 当前真数 ' + sign(tc);
+      sub.textContent = multi + '基本策略为「' + ACT_TEXT[r.basic] + '」 · 当前真数 ' + sign(tc);
     } else if (r.act === 'BJ') {
-      sub.textContent = '赔 3:2';
+      sub.textContent = multi + '赔 3:2';
     } else if (r.act !== 'BUST') {
-      var hv = r.hv;
-      sub.textContent = (hv.soft ? '软' : '硬') + hv.total + ' 对 ' + upFace(S.dealer) + ' · 真数 ' + sign(tc) +
-        (vals.length > 2 ? ' · 已不能加倍' : '');
+      sub.textContent = multi + (r.hv.soft ? '软' : '硬') + r.hv.total + ' 对 ' + upFace(R.up) + ' · 真数 ' + sign(tc) +
+        (v.length > 2 ? ' · 已不能加倍' : '');
+    } else if (canNext()) {
+      sub.textContent = '点「下一手」继续';
     }
+    return r;
   }
 
-  var lastKey = '';
-  function renderTiers(cur) {
-    var k = cur + '|' + S.unit + '|' + S.cap;
-    if (k === lastKey) return;
-    lastKey = k;
-    var rows = BJ.TIERS.map(function (T, i) {
-      var lo = Math.min(T.uMin * S.unit, S.cap), hi = Math.min(T.uMax * S.unit, S.cap);
-      var amt = lo === hi ? BJ.fmtMoney(lo) : BJ.fmtMoney(lo) + '–' + BJ.fmtMoney(hi);
-      if (T.uMax * S.unit > S.cap) amt += '（封顶）';
-      var hands = T.hMin === T.hMax ? T.hMin : T.hMin + '–' + T.hMax;
-      return '<tr' + (i === cur ? ' class="cur"' : '') + '><td>真数 ' + T.key + '</td><td>' + hands + '手</td><td>× ' + amt + '</td></tr>';
+  function renderResult(res) {
+    if (document.activeElement !== $('stakeInput')) $('stakeInput').value = BJ.fmtMoney(R.stake != null ? R.stake : plan().perHand);
+    var ul = $('rlines');
+    ul.innerHTML = '';
+    var dh = res.dealer;
+    R.hands.forEach(function (h, i) {
+      if (!h.cards.length) return;
+      var r = res.hands[i], hv = BJ.handValue(vals(h));
+      var li = document.createElement('li');
+      var left = '第' + (i + 1) + '手 ' + (BJ.isBlackjack(h) ? 'BJ' : hv.total) + (h.dbl ? '（加倍）' : '') +
+        (dh && dh.n > 1 ? ' vs 庄家 ' + (dh.bj ? 'BJ' : dh.total) : '');
+      li.innerHTML = '<span>' + esc(left) + '</span><span class="' + (r ? 'o-' + r.o : '') + '">' +
+        (r ? O_TEXT[r.o] + ' ' + money(r.net) : '…') + '</span>';
+      ul.appendChild(li);
     });
-    $('tiers').innerHTML = rows.join('');
-    if (document.activeElement !== $('unitInput')) $('unitInput').value = BJ.fmtMoney(S.unit);
-    if (document.activeElement !== $('capInput')) $('capInput').value = BJ.fmtMoney(S.cap);
+    if (R.ins && R.up === 11) {
+      var li2 = document.createElement('li');
+      var known = res.ready || (dh && (dh.n > 1));
+      li2.innerHTML = '<span>保险（半注）</span><span class="' + (known ? (res.insNet > 0 ? 'o-win' : 'o-lose') : '') + '">' +
+        (known ? money(res.insNet) : '…') + '</span>';
+      ul.appendChild(li2);
+    }
+    $('rwait').textContent = res.ready ? '' : (roundEmpty() ? '开局后在这里显示每手输赢' : res.why);
+    var rn = $('rnet');
+    if (res.ready) {
+      rn.textContent = '本局 ' + money(res.net);
+      rn.className = 'rnet ' + (res.net > 0 ? 'o-win' : res.net < 0 ? 'o-lose' : 'o-push');
+    } else { rn.textContent = ''; rn.className = 'rnet'; }
+    var w = 0, l = 0, p = 0;
+    S.hist.forEach(function (h) { if (h.o === 'W') w++; else if (h.o === 'L') l++; else p++; });
+    var net = sessionNet();
+    $('session').innerHTML = S.hist.length
+      ? '战绩 <b>' + S.hist.length + '</b> 局 · 胜 ' + w + ' 负 ' + l + ' 平 ' + p +
+        ' · 累计 <b class="' + (net > 0 ? 'o-win' : net < 0 ? 'o-lose' : '') + '">' + money(net) + '</b> · 本金 <b>' + BJ.fmtMoney(S.bank0 + net) + '</b>'
+      : '还没有战绩 · 本金 <b>' + BJ.fmtMoney(S.bank0) + '</b>';
+    var sb = $('settleBtn');
+    sb.disabled = roundEmpty();
+    sb.classList.toggle('pending', !res.ready);
+    sb.firstChild.textContent = res.ready ? '结算 · 下一局' : '下一局（本局不记战绩）';
   }
+
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ---------- 构建按钮 ----------
   UPS.forEach(function (up) {
     var b = document.createElement('button');
-    b.className = 'dbtn'; b.dataset.up = up; b.textContent = upFace(up);
-    b.addEventListener('click', act(function () { tapDealer(up); }));
-    $('dealerRow').appendChild(b);
+    b.dataset.up = up; b.textContent = upFace(up);
+    b.addEventListener('click', act(function () { tapUp(up); }));
+    $('upPad').appendChild(b);
+  });
+  DFACES.forEach(function (f) {
+    var b = document.createElement('button');
+    b.dataset.face = f; b.textContent = f;
+    b.addEventListener('click', act(function () { tapDealer(f); }));
+    $('dlrPad').appendChild(b);
   });
   FACES.forEach(function (f) {
     var b = document.createElement('button');
     b.className = 'kbtn'; b.textContent = f; b.dataset.face = f;
-    b.addEventListener('click', act(function () { tapCard(f); }));
+    b.addEventListener('click', act(function () { tapMine(f); }));
     $('keypad').appendChild(b);
   });
-  var ku = document.createElement('button');
-  ku.className = 'kbtn undo'; ku.textContent = '↶ 撤销'; ku.id = 'undo2';
-  ku.addEventListener('click', act(undo));
-  $('keypad').appendChild(ku);
-  var kn = document.createElement('button');
-  kn.className = 'kbtn undo'; kn.textContent = '下一局'; kn.id = 'nextRound2';
-  kn.addEventListener('click', act(nextRound));
-  $('keypad').appendChild(kn);
+  [['↶ 撤销', undo, 'undo2'], ['结算下一局', settleNext, 'settle2']].forEach(function (x) {
+    var b = document.createElement('button');
+    b.className = 'kbtn extra'; b.textContent = x[0]; b.id = x[2];
+    b.addEventListener('click', act(x[1]));
+    $('keypad').appendChild(b);
+  });
+  BJ.BET_STRATS.forEach(function (s, i) {
+    if (i === 0) $('betStrat').insertAdjacentHTML('beforeend', '<optgroup label="结合算牌（有优势）"></optgroup>');
+    if (s.kind === 'flat') $('betStrat').insertAdjacentHTML('beforeend', '<optgroup label="对照"></optgroup>');
+    if (s.kind === 'prog' && s.id === 'martingale') $('betStrat').insertAdjacentHTML('beforeend', '<optgroup label="加码法（不改变期望）"></optgroup>');
+    var o = document.createElement('option');
+    o.value = s.id; o.textContent = s.name;
+    $('betStrat').lastElementChild.appendChild(o);
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-count]'), function (b) {
     var d = +b.dataset.count;
     b.addEventListener('click', act(function () { countOnly(d); }));
   });
   $('undo').addEventListener('click', act(undo));
+  $('undo3').addEventListener('click', act(undo));
+  $('dblBtn').addEventListener('click', act(toggleDbl));
   $('splitBtn').addEventListener('click', act(doSplit));
+  $('addHandBtn').addEventListener('click', act(addHand));
   $('nextHandBtn').addEventListener('click', act(nextHand));
-  $('nextRound').addEventListener('click', act(nextRound));
-  $('modeHand').addEventListener('click', act(function () { S.mode = 'hand'; }));
-  $('modeOther').addEventListener('click', act(function () { S.mode = 'other'; }));
+  $('insBtn').addEventListener('click', act(toggleIns));
+  $('settleBtn').addEventListener('click', act(settleNext));
+  $('betStrat').addEventListener('change', act(function () { S.betStrat = $('betStrat').value; $('betStrat').blur(); }));
+  $('playStrat').addEventListener('change', act(function () { S.playStrat = $('playStrat').value; $('playStrat').blur(); }));
 
-  // 洗牌/换桌：3 秒内再点一次才清零
-  var armTimer = null;
-  var sh = $('shuffle');
-  function disarm() { clearTimeout(armTimer); armTimer = null; sh.classList.remove('armed'); sh.innerHTML = '洗牌<br>换桌'; }
-  sh.addEventListener('click', function () {
-    if (!armTimer) {
-      sh.classList.add('armed'); sh.innerHTML = '再点<br>确认';
-      armTimer = setTimeout(disarm, 3000);
-      buzz();
-      return;
+  function moneyInput(id, apply) {
+    function commit() {
+      var v = BJ.parseMoney($(id).value);
+      if (v > 0) apply(v);
+      $(id).blur();
+      save(); render();
     }
-    disarm();
-    S = fresh(S.unit, S.cap);
-    buzz(); save(); render();
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') commit(); });
+    $(id).addEventListener('change', commit);
+  }
+  moneyInput('unitInput', function (v) { S.unit = v; });
+  moneyInput('capInput', function (v) { S.cap = v; });
+  moneyInput('bankInput', function (v) { S.bank0 = v; });
+  moneyInput('stakeInput', function (v) { record(0, 0); R.stake = v; });
+
+  // 两下确认的按钮
+  function twoTap(id, label, armedLabel, run) {
+    var el = $(id), timer = null;
+    function disarm() { clearTimeout(timer); timer = null; el.classList.remove('armed'); el.innerHTML = label; }
+    el.addEventListener('click', function () {
+      if (!timer) { el.classList.add('armed'); el.innerHTML = armedLabel; timer = setTimeout(disarm, 3000); buzz(); return; }
+      disarm(); run(); buzz(); save(); render();
+    });
+  }
+  twoTap('shuffle', '洗牌<br>换桌', '再点<br>确认', function () {
+    var keep = S; S = fresh(keep); R = S.round;   // 计数清零，战绩和设置保留
+  });
+  twoTap('resetStats', '清空战绩', '再点一次清空', function () {
+    S.hist = []; S.log.forEach(function (e) { e.h = 0; });
   });
 
-  function moneySetting(inputId, btnId, field) {
-    function commit() {
-      var v = BJ.parseMoney($(inputId).value);
-      if (v > 0) { S[field] = v; save(); }
-      $(inputId).value = BJ.fmtMoney(S[field]);
-      $(inputId).blur();
-      lastKey = ''; render();
-    }
-    $(btnId).addEventListener('click', commit);
-    $(inputId).addEventListener('keydown', function (e) { if (e.key === 'Enter') commit(); });
-  }
-  moneySetting('unitInput', 'unitSave', 'unit');
-  moneySetting('capInput', 'capSave', 'cap');
-
-  // 双击缩放已由 touch-action: manipulation 禁止（不拦截 touchend，否则快速连点会丢点击）；
-  // iOS Safari 会忽略 user-scalable=no，这里再拦截双指缩放手势
-  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
-
   // ---------- 版本 / 功能介绍 / 更新日志 ----------
-  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   Array.prototype.forEach.call(document.querySelectorAll('.appver'), function (el) { el.textContent = 'v' + APP_VERSION; });
   $('paneLog').innerHTML = CHANGELOG.map(function (r) {
     var groups = {};
@@ -1048,7 +1405,10 @@ if (typeof module !== 'undefined') module.exports = BJ;
       return '<h4>' + esc(g) + '</h4><ul>' + groups[g].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
     }).join('');
   }).join('');
-  function markSeen() { try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) {} $('updBanner').classList.add('hidden'); }
+  function markSeen() {
+    try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) {}
+    $('updBanner').classList.add('hidden'); $('openLog').classList.remove('new');
+  }
   function showTab(tab) {
     $('tabIntro').classList.toggle('on', tab === 'intro');
     $('tabLog').classList.toggle('on', tab === 'log');
@@ -1065,8 +1425,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
   $('updOpen').addEventListener('click', function () { openSheet('log'); });
   $('updClose').addEventListener('click', markSeen);
   if (seenVer !== APP_VERSION) {
-    if (!seenVer && !hadData) openSheet('intro');          // 第一次使用：打开功能介绍
-    else $('updBanner').classList.remove('hidden');       // 版本更新：顶部提示
+    if (!seenVer && !hadData) openSheet('intro');
+    else { $('updBanner').classList.remove('hidden'); $('openLog').classList.add('new'); }
   }
 
   // ---------- 键盘快捷键（电脑） ----------
@@ -1074,34 +1434,41 @@ if (typeof module !== 'undefined') module.exports = BJ;
   for (var d = 2; d <= 9; d++) { CODE_FACE['Digit' + d] = String(d); CODE_FACE['Numpad' + d] = String(d); }
   function flash(el) { if (!el) return; el.classList.add('flash'); setTimeout(function () { el.classList.remove('flash'); }, 120); }
   function faceToUp(f) { return f === 'A' ? 11 : (f === 'J' || f === 'Q' || f === 'K') ? 10 : +f; }
+  function dealerFace(f) { return (f === 'J' || f === 'Q' || f === 'K') ? '10' : f; }
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeSheet(); return; }
     if (!$('sheet').classList.contains('hidden')) return;
     var tag = e.target && e.target.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     var mod = e.ctrlKey || e.metaKey;
-    if (e.altKey || (mod && e.code !== 'KeyZ')) return;
-    var run = null, el = null;
+    if (mod && e.code !== 'KeyZ') return;
+    var run = null, el = null, q = function (s) { return document.querySelector(s); };
     var face = CODE_FACE[e.code];
     if (face && !mod) {
-      if (e.shiftKey) { var up = faceToUp(face); run = function () { tapDealer(up); }; el = document.querySelector('#dealerRow [data-up="' + up + '"]'); }
-      else { run = function () { tapCard(face); }; el = document.querySelector('#keypad [data-face="' + face + '"]'); }
+      if (e.altKey) { var df = dealerFace(face); run = function () { tapDealer(df); }; el = q('#dlrPad [data-face="' + df + '"]'); }
+      else if (e.shiftKey) { var up = faceToUp(face); run = function () { tapUp(up); }; el = q('#upPad [data-up="' + up + '"]'); }
+      else { run = function () { tapMine(face); }; el = q('#keypad [data-face="' + face + '"]'); }
+    } else if (e.altKey) {
+      return;
     } else if (e.code === 'KeyZ' && mod) { run = undo; el = $('undo'); }
-    else if (e.code === 'KeyZ') { run = function () { countOnly(1); }; el = document.querySelector('[data-count="1"]'); }
-    else if (e.code === 'KeyX') { run = function () { countOnly(0); }; el = document.querySelector('[data-count="0"]'); }
-    else if (e.code === 'KeyC') { run = function () { countOnly(-1); }; el = document.querySelector('[data-count="-1"]'); }
+    else if (e.code === 'KeyZ') { run = function () { countOnly(1); }; el = q('[data-count="1"]'); }
+    else if (e.code === 'KeyX') { run = function () { countOnly(0); }; el = q('[data-count="0"]'); }
+    else if (e.code === 'KeyC') { run = function () { countOnly(-1); }; el = q('[data-count="-1"]'); }
     else if (e.code === 'Backspace') { run = undo; el = $('undo'); }
-    else if (e.code === 'Enter' || e.code === 'NumpadEnter') { run = nextRound; el = $('nextRound'); }
-    else if (e.code === 'Space') { run = function () { S.mode = S.mode === 'hand' ? 'other' : 'hand'; }; el = $('modeOther'); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') { run = settleNext; el = $('settleBtn'); }
+    else if (e.code === 'KeyD') { run = toggleDbl; el = $('dblBtn'); }
     else if (e.code === 'KeyS') { run = doSplit; el = $('splitBtn'); }
+    else if (e.code === 'KeyM') { run = addHand; el = $('addHandBtn'); }
     else if (e.code === 'KeyN') { run = nextHand; el = $('nextHandBtn'); }
+    else if (e.code === 'KeyI') { run = toggleIns; el = $('insBtn'); }
     if (!run) return;
-    e.preventDefault();                       // 防止空格/回车再触发当前聚焦的按钮
+    e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
-    if (e.repeat) return;                     // 按住不放不连发
+    if (e.repeat) return;
     act(run)();
     flash(el);
   });
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   render();
 })();

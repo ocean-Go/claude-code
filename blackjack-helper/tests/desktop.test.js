@@ -20,51 +20,73 @@ const SIZES = [
   [1920, 960],   // 1080p 显示器
 ];
 
-// 最挤的状态：分牌按钮 + 下一手 + 整靴警告 + 保险 + 偏离标签 + 更新横幅 全部出现
+// 最挤的状态：更新横幅 + 整靴警告 + 加码法风险提示 + 战绩 + 3 手（分牌两次、加倍）+ 保险 + 庄家补牌 + 4 行结果
 async function crowd(page) {
   await page.evaluate(() => {
     localStorage.clear();
-    localStorage.setItem('bj-helper-seen-version', '0.0.0');
-    localStorage.setItem('bj-helper-v1', JSON.stringify({ log: [], hand: [], dealer: null, pending: [], hands: 1, mode: 'hand', unit: 5e7, cap: 1e9 }));
+    localStorage.setItem('bj-helper-seen-version', '1.3.0');
+    localStorage.setItem('bj-helper-v2', JSON.stringify({ log: [], round: { up: null, dealer: [], hands: [{ cards: [], dbl: false, split: false }], cur: 0, ins: false, stake: null },
+      hist: [], unit: 5e7, cap: 1e9, bank0: 5e9, betStrat: 'martingale', playStrat: 'dev' }));
   });
   await page.reload();
-  for (let i = 0; i < 125; i++) await page.keyboard.press('z');   // 小牌超限 → 红色警告
-  await page.keyboard.press('Shift+KeyA');                       // 庄家 A → 保险
-  await page.keyboard.press('8'); await page.keyboard.press('8'); // 对子
-  await page.keyboard.press('s');                                 // 分牌 → 出现「下一手」
-  await page.keyboard.press('8');                                 // 又成对 → 分牌按钮
+  const k = async (...keys) => { for (const x of keys) await page.keyboard.press(x); };
+  for (let i = 0; i < 125; i++) await k('z');                      // 小牌超限 → 红色警告
+  await k('Shift+Digit6', 'Digit2', 'Digit3', 'Alt+Digit0', 'Alt+Digit9', 'Enter'); // 输一局
+  await k('Shift+Digit6', 'Digit0', 'Digit9', 'Alt+Digit0', 'Alt+Digit7', 'Enter'); // 赢一局
+  await k('Shift+KeyA', 'i');                                       // 庄家 A，买保险
+  await k('8', '8', 's', '8', 's');                                 // 分两次 → 3 手
+  await k('3', 'd', 'k');                                           // 第 1 手 11 加倍 → 21
+  await k('2', '9', 'n');                                           // 第 2 手 19
+  await k('k');                                                     // 第 3 手 18
+  await k('Alt+Digit6');                                            // 庄家 A6 软 17 停
 }
 
 async function layoutReport(page) {
   return page.evaluate(() => {
     const vw = innerWidth, vh = innerHeight;
     const pageScroll = document.documentElement.scrollHeight > vh + 1 || document.documentElement.scrollWidth > vw + 1;
-    const colOverflow = [...document.querySelectorAll('.col')]
-      .filter(c => c.scrollHeight > c.clientHeight + 1).map(c => c.className);
+    const overflow = [...document.querySelectorAll('.side, .table > section, #rlines')]
+      .filter(c => c.scrollHeight > c.clientHeight + 1).map(c => c.className + ' ' + c.scrollHeight + '/' + c.clientHeight);
     const offscreen = [...document.querySelectorAll('button')]
       .filter(b => b.offsetParent && !b.closest('#sheet'))
       .filter(b => { const r = b.getBoundingClientRect(); return r.top < 0 || r.bottom > vh + 1 || r.left < 0 || r.right > vw + 1; })
       .map(b => b.textContent.trim());
-    const cols = [...document.querySelectorAll('.col')].map(c => getComputedStyle(c).display);
-    const smallKeys = [...document.querySelectorAll('#keypad button')].filter(b => b.getBoundingClientRect().height < 50).length;
-    return { pageScroll, colOverflow, offscreen, cols, smallKeys };
+    const box = s => document.querySelector(s).getBoundingClientRect();
+    const side = box('.side'), table = box('.table'), dealer = box('.dealer'), advice = box('.advice'), result = box('.result'), player = box('.player');
+    const halves = [...document.querySelectorAll('.dealer .half')].map(e => e.getBoundingClientRect());
+    const grid = {
+      sideLeft: side.right <= table.left,
+      dealerTop: dealer.bottom <= advice.top && dealer.bottom <= result.top,
+      adviceResultRow: Math.abs(advice.top - result.top) < 2 && advice.right <= result.left,
+      playerBottom: player.top >= advice.bottom && player.top >= result.bottom,
+      dealerHalves: halves.length === 2 && Math.abs(halves[0].top - halves[1].top) < 2 && halves[0].right <= halves[1].left,
+    };
+    const minKey = Math.min(...[...document.querySelectorAll('#keypad .kbtn:not(.extra)')].map(b => b.getBoundingClientRect().height));
+    const minPad = Math.min(...[...document.querySelectorAll('#upPad button, #dlrPad button')].map(b => b.getBoundingClientRect().height));
+    return { pageScroll, overflow, offscreen, grid, minKey, minPad };
   });
 }
 
 (async () => {
   const browser = await chromium.launch();
+  const errors = [];
 
   for (const [w, h] of SIZES) {
     const page = await browser.newPage({ viewport: { width: w, height: h } });
+    page.on('pageerror', e => errors.push(e.message));
     await page.goto(url);
     await crowd(page);
-    const r = await layoutReport(page);
     const tag = `${w}×${h}`;
-    check(`${tag} 三栏`, r.cols, ['flex', 'flex', 'flex']);
+    check(`${tag} 进入最挤状态`, [await page.locator('#rlines li').count(), await page.locator('#hands .hbox').count(),
+      await page.locator('#openLog.new').count(), await page.locator('#shoeAlert').isVisible()], [4, 3, 1, true]);
+    check(`${tag} 电脑不显示更新横幅（改为高亮按钮）`, await page.locator('#updBanner').isVisible(), false);
+    const r = await layoutReport(page);
+    check(`${tag} 牌桌布局`, r.grid, { sideLeft: true, dealerTop: true, adviceResultRow: true, playerBottom: true, dealerHalves: true });
     check(`${tag} 页面不滚动`, r.pageScroll, false);
-    check(`${tag} 各栏不溢出`, r.colOverflow, []);
+    check(`${tag} 各区不溢出`, r.overflow, []);
     check(`${tag} 按钮都在屏幕内`, r.offscreen, []);
-    check(`${tag} 牌键高度 ≥ 50px`, r.smallKeys, 0);
+    check(`${tag} 我的牌键 ≥ 50px`, r.minKey >= 50, true);
+    check(`${tag} 庄家键 ≥ 38px`, r.minPad >= 38, true);
     if (shotDir) await page.screenshot({ path: path.join(shotDir, `desktop-${w}x${h}.png`) });
     await page.close();
   }
@@ -73,13 +95,15 @@ async function layoutReport(page) {
   {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
     await page.goto(url);
-    check('手机仍为单列', await page.evaluate(() => [...document.querySelectorAll('.col')].map(c => getComputedStyle(c).display)), ['contents', 'contents', 'contents']);
+    check('手机不是牌桌网格', await page.evaluate(() => getComputedStyle(document.querySelector('.table')).display), 'contents');
     check('手机隐藏快捷键提示', await page.locator('.keyhint').isVisible(), false);
+    check('手机牌键带撤销/结算', await page.locator('#keypad .kbtn.extra').first().isVisible(), true);
     await page.close();
   }
 
   // 键盘快捷键
   const page = await browser.newPage({ viewport: { width: 1440, height: 790 } });
+  page.on('pageerror', e => errors.push(e.message));
   await page.goto(url);
   await page.evaluate(() => { localStorage.clear(); localStorage.setItem('bj-helper-seen-version', '9.9.9'); });
   await page.reload();
@@ -87,46 +111,73 @@ async function layoutReport(page) {
   await page.reload();
   const txt = sel => page.locator(sel).innerText();
   const stats = async () => [await txt('#rc'), await txt('#dealt')];
+  const press = async (...keys) => { for (const x of keys) await page.keyboard.press(x); };
+  const upSel = async () => (await page.locator('#upPad .sel').count()) ? txt('#upPad .sel') : '';
+  const handTexts = () => page.$$eval('#hands .hbox .ht', els => els.map(e => e.textContent));
+  const dealerCards = () => page.$$eval('#dealerLine .chip', els => els.map(e => e.textContent));
 
-  await page.keyboard.press('z'); await page.keyboard.press('x'); await page.keyboard.press('c');
+  check('同版本按钮不高亮', await page.locator('#openLog.new').count(), 0);
+  check('电脑显示快捷键提示', await page.locator('.keyhint').isVisible(), true);
+  check('电脑牌键不带撤销/结算', await page.locator('#keypad .kbtn.extra').first().isVisible(), false);
+  await press('z', 'x', 'c');
   check('Z/X/C 计数', await stats(), ['0', '3']);
-  await page.keyboard.press('Backspace');
+  await press('Backspace');
   check('Backspace 撤销', await stats(), ['+1', '2']);
-  await page.keyboard.press('Control+z');
+  await press('Control+z');
   check('Ctrl+Z 撤销', await stats(), ['+1', '1']);
-  await page.keyboard.press('Shift+Digit0');
-  check('Shift+0 选庄家 10', await page.locator('#dealerRow .sel').innerText(), '10');
-  await page.keyboard.press('k'); await page.keyboard.press('6');
-  check('牌键进手牌', await txt('#handInfo'), '硬 16');
+  await press('Shift+Digit0');
+  check('Shift+0 选庄家明牌 10', await upSel(), '10');
+  await press('k', '6');
+  check('牌键进我的牌', await handTexts(), ['硬 16']);
   check('牌键计数', await stats(), ['0', '4']);
-  await page.keyboard.press('Shift+KeyQ');
-  check('Shift+Q 再按同一张 = 取消庄家', await page.locator('#dealerRow .sel').count(), 0);
-  await page.keyboard.press('Shift+KeyQ');
-  check('Shift+Q 选庄家 10', await page.locator('#dealerRow .sel').innerText(), '10');
-  await page.keyboard.press('Shift+Digit9');
-  check('Shift+9 改选庄家', await page.locator('#dealerRow .sel').innerText(), '9');
+  await press('Shift+KeyQ');
+  check('Shift+Q 再按同一张 = 取消明牌', await upSel(), '');
+  await press('Shift+KeyQ');
+  check('Shift+Q 选明牌 10', await upSel(), '10');
+  await press('Shift+Digit9');
+  check('Shift+9 改选明牌', await upSel(), '9');
   check('改选不多算张数', await stats(), ['+1', '4']);
-  await page.keyboard.press('Space');
-  check('空格切到其他牌', await page.locator('#modeOther.on').count(), 1);
-  await page.keyboard.press('t');
-  check('其他牌模式只计数', [await txt('#handInfo'), ...(await stats())], ['硬 16', '0', '5']);
-  await page.keyboard.press('Space');
-  check('空格切回我的手牌', await page.locator('#modeHand.on').count(), 1);
-  // 点过按钮后按回车/空格，不能重复触发按钮
-  await page.click('#nextRound');
-  await page.click('[data-count="1"]');
-  await page.keyboard.press('Space');
-  check('点按钮后空格只切模式不重复计数', [await txt('#dealt'), await page.locator('#modeOther.on').count()], ['6', 1]);
-  await page.keyboard.press('Space');
-  await page.keyboard.press('Digit8'); await page.keyboard.press('Numpad8'); await page.keyboard.press('Shift+Digit6');
+  await press('Alt+Digit7');
+  check('Alt+7 庄家其他牌', await dealerCards(), ['9', '7']);
+  check('Alt 牌键计数', await stats(), ['+1', '5']);
+  await press('Alt+KeyK');
+  check('Alt+K 记成 10', await dealerCards(), ['9', '7', '10']);
+  check('庄家爆牌 → 结果', await txt('#rnet'), '本局 +50M');
+  await press('Enter');
+  check('Enter 结算下一局', [(await txt('#session')).startsWith('战绩 1 局'), await upSel(), await handTexts()], [true, '', ['点下方牌键']]);
+  // 分牌 / 加倍 / 下一手 / 多开一手
+  await press('Shift+Digit6', 'Digit8', 'Numpad8');
   check('8,8 对 6 分牌', await txt('#act'), '分牌');
-  await page.keyboard.press('s');
-  check('S 分牌', await txt('#handInfo'), '第1/2手 · 硬 8');
-  await page.keyboard.press('3');
-  await page.keyboard.press('n');
-  check('N 下一手', await txt('#handInfo'), '第2/2手 · 硬 8');
-  await page.keyboard.press('Enter');
-  check('Enter 下一局', await txt('#handInfo'), '');
+  await press('s');
+  check('S 分牌', [await handTexts(), await txt('#handInfo')], [['硬 8', '硬 8'], '正在录第 1 手']);
+  await press('3');
+  check('11 对 6 加倍', await txt('#act'), '加倍');
+  await press('d');
+  check('D 加倍', await page.locator('#dblBtn.on').count(), 1);
+  await press('d');
+  check('再按 D 取消加倍', await page.locator('#dblBtn.on').count(), 0);
+  await press('n');
+  check('N 下一手', await txt('#handInfo'), '正在录第 2 手');
+  await press('2');
+  await press('m');
+  check('M 多开一手', [await page.locator('#hands .hbox').count(), await txt('#handInfo')], [3, '正在录第 3 手']);
+  await press('m');
+  check('最多 3 手', await page.locator('#hands .hbox').count(), 3);
+  await press('Enter');
+  check('没打完按 Enter 只开新局', [(await txt('#session')).startsWith('战绩 1 局'), await page.locator('#hands .hbox').count()], [true, 1]);
+  // 保险
+  await press('i');
+  check('明牌不是 A 时 I 无效', await page.locator('#insBtn.on').count(), 0);
+  await press('Shift+KeyA', 'i');
+  check('I 买保险', await page.locator('#insBtn.on').count(), 1);
+  await press('i');
+  check('再按 I 取消', await page.locator('#insBtn.on').count(), 0);
+  await press('Enter');
+  // 点过按钮后按回车，不能重复触发按钮
+  await page.click('[data-count="1"]');
+  const d0 = (await stats())[1];
+  await press('Enter');
+  check('点按钮后回车不重复计数', (await stats())[1], d0);
   // 输入框里打字不触发快捷键
   const before = await stats();
   await page.fill('#unitInput', '');
@@ -134,19 +185,24 @@ async function layoutReport(page) {
   check('输入框内不触发快捷键', await stats(), before);
   await page.keyboard.press('Enter');
   check('输入框回车保存', await page.inputValue('#unitInput'), '80M');
+  // 下拉框选策略后快捷键照常
+  await page.selectOption('#betStrat', 'ramp');
+  await press('z');
+  check('选完策略快捷键可用', (await stats())[1], String(+before[1] + 1));
+  await press('Backspace');
   // 弹窗打开时快捷键不生效，Esc 关闭
   await page.click('#openIntro');
-  await page.keyboard.press('z');
+  await press('z');
   check('弹窗时不计数', await stats(), before);
-  await page.keyboard.press('Escape');
+  await press('Escape');
   check('Esc 关闭弹窗', await page.locator('#sheet').isVisible(), false);
   // 按住不放不连发
   await page.keyboard.down('z');
-  await page.dispatchEvent('body', 'keydown', {});
   await page.evaluate(() => document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyZ', key: 'z', repeat: true, bubbles: true })));
   await page.keyboard.up('z');
   check('按住不连发', (await stats())[1], String(+before[1] + 1));
 
+  check('页面无报错', errors, []);
   await browser.close();
   console.log(`\n${pass} passed, ${fail} failed`);
   process.exit(fail ? 1 : 0);
