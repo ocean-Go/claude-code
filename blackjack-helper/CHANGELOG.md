@@ -8,6 +8,16 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [1.3.0] - 2026-12-13
+
+### 新增
+- 电脑三栏布局：左栏计数和下注、中栏结论和庄家牌、右栏手牌键盘，笔记本到 1080p 都一屏放下不用滚动
+- 键盘快捷键：A 2–9 0/T J Q K 记牌，Shift+牌键 选庄家，空格 切换其他牌，Z/X/C 计数，⌫ 撤销，Enter 下一局，S 分牌，N 下一手
+
+### 优化
+- 矮屏自动压缩间距；高屏放大计数键和数字
+- 功能介绍、更新日志在电脑上以居中弹窗显示，Esc 关闭
+
 ## [1.2.0] - 2026-12-13
 
 ### 新增
@@ -30,6 +40,7 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[1.2.0]: https://github.com/ocean-Go/claude-code/compare/dd059ca...claude/confident-rubin-wrqqww
+[1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...claude/confident-rubin-wrqqww
+[1.2.0]: https://github.com/ocean-Go/claude-code/commit/65e1d97
 [1.1.0]: https://github.com/ocean-Go/claude-code/commit/dd059ca
 [1.0.0]: https://github.com/ocean-Go/claude-code/commit/b406d7e
