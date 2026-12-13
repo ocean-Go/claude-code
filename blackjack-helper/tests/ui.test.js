@@ -296,6 +296,52 @@ function check(name, got, want) {
   check('18 该停了：这张算下一局', [await handTexts(), await dChips(), await txt('#toast button')], [['硬 2'], [], '补到本局']);
   await page.click('#undo');
   check('撤销一次回到本局', [await handTexts(), await dChips(), +(await stats())[1], await session()], [['硬 18'], ['10*', '8'], d2 + 2, sPush]);
+  // ================= v2.5.1 回归测试 =================
+  await page.click('#settle2');
+  // 提示条是小条，不挡牌键；紧接着点下一张牌能点到，提示条随之收起
+  await dlr('10'); await key('10'); await key('9'); await dlr('8');
+  await key('5');
+  const tb = await page.evaluate(() => {
+    const t = document.getElementById('toast'), r = t.getBoundingClientRect();
+    const k = document.querySelector('#keypad [data-face="8"]').getBoundingClientRect();
+    const hit = document.elementFromPoint(k.left + k.width / 2, k.top + k.height / 2);
+    return { h: r.height <= 80, font: parseFloat(getComputedStyle(t.querySelector('span')).fontSize) <= 16,
+             keyFree: hit && hit.dataset && hit.dataset.face === '8' };
+  });
+  check('带按钮的提示条是小条、不挡牌键', tb, { h: true, font: true, keyFree: true });
+  const d3 = +(await stats())[1];
+  await page.locator('#keypad [data-face="8"]').click({ timeout: 1500 });
+  check('紧接着点牌不被提示条挡住', [await handTexts(), +(await stats())[1], await visible('#toast')], [['硬 13'], d3 + 1, false]);
+  await page.click('#settle2');
+  // 提示条出来后做了别的操作：提示条收起，按钮不会去撤销别的步骤
+  await dlr('10'); await key('10'); await key('4'); await dlr('8');
+  await key('5');
+  check('14 对 10 补到本局', [await handTexts(), await txt('#toast button')], [['硬 19'], '改为下一局']);
+  const rc4 = +(await stats())[0];
+  await page.evaluate(() => { window.__oldBtn = document.querySelector('#toast button'); });
+  await page.click('[data-count="1"]');
+  check('做了别的操作后提示条收起', [await visible('#toast'), +(await stats())[0], await handTexts()], [false, rc4 + 1, ['硬 19']]);
+  await page.evaluate(() => window.__oldBtn.click());
+  check('旧按钮不会撤销别的步骤', [+(await stats())[0], await handTexts(), await txt('#toast')], [rc4 + 1, ['硬 19'], '已经有新的操作，这个按钮不再生效']);
+  await page.click('#settle2');
+  // 庄家 Blackjack：下一张牌一律算下一局
+  await dlr('A'); await key('10'); await key('6'); await dlr('K');
+  await key('9');
+  check('庄家 BJ 后的牌算下一局', [await handTexts(), await dChips()], [['硬 9'], []]);
+  await page.click('#settle2');
+  // A7 对 6 停牌（能加倍才加倍）：下一张算下一局
+  await dlr('6'); await key('A'); await key('7'); await dlr('10'); await dlr('K');
+  await key('3');
+  check('软 18 停牌后的牌算下一局', [await handTexts(), await dChips()], [['硬 3'], []]);
+  await page.click('#settle2');
+  // 用庄家翻底牌之前的真数判断：16 对 10 真数 0 停牌，翻出 K 后真数变负也不改
+  await page.click('#shuffle'); await page.click('#shuffle');
+  await page.click('[data-count="1"]');
+  await dlr('10'); await key('10'); await key('6');
+  check('16 对 10 真数 0：停牌（偏离）', [await txt('#tc'), await txt('#act')], ['0.0', '停牌']);
+  await dlr('K');
+  await key('3');
+  check('按翻底牌前的真数判断，这张算下一局', [await handTexts(), await dChips()], [['硬 3'], []]);
   await page.click('#settle2'); await key('9');
   // 加倍拿到牌后：不再给「要牌」建议；再点牌只计数
   await up(6); await key('2');

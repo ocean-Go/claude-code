@@ -100,7 +100,7 @@
   .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; max-width: 92vw;
            background: #f2f4f7; color: #111; font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 12px;
            box-shadow: 0 6px 24px rgba(0, 0, 0, .5); pointer-events: none; display: flex; align-items: center; gap: 12px; }
-  .toast.act { pointer-events: auto; }
+  .toast.has-btn { pointer-events: auto; }
   .toast button { height: 44px; padding: 0 18px; background: #111; color: #fff; font-weight: 800; border-radius: 10px; }
   .fatal { position: fixed; left: 10px; right: 10px; top: 10px; z-index: 70; background: #5a1418; color: #fff;
            border-radius: 14px; padding: 12px; font-size: 14px; }
@@ -241,6 +241,11 @@
     /* 顶部有「已更新」横幅时，按钮再缩一点给它让出 43px */
     body:has(#updBanner:not(.hidden)) { --u: clamp(34px, calc((100vh - 409px) / 7.6), 62px); }
     @supports (height: 100dvh) { body:has(#updBanner:not(.hidden)) { --u: clamp(34px, calc((100dvh - 409px) / 7.6), 62px); } }
+    /* 分了几手时手牌区多一行（约 10px），按钮同样让出 */
+    body:has(.hands .hbox + .hbox) { --u: clamp(34px, calc((100vh - 376px) / 7.6), 62px); }
+    @supports (height: 100dvh) { body:has(.hands .hbox + .hbox) { --u: clamp(34px, calc((100dvh - 376px) / 7.6), 62px); } }
+    body:has(#updBanner:not(.hidden)):has(.hands .hbox + .hbox) { --u: clamp(34px, calc((100vh - 419px) / 7.6), 62px); }
+    @supports (height: 100dvh) { body:has(#updBanner:not(.hidden)):has(.hands .hbox + .hbox) { --u: clamp(34px, calc((100dvh - 419px) / 7.6), 62px); } }
     .app section, #updBanner { margin: 5px 8px 0; }
     .panel { padding: 7px 8px; border-radius: 14px; }
     header.counter { padding: calc(4px + env(safe-area-inset-top)) 8px 6px; }
@@ -298,14 +303,20 @@
     .player .ptitle { display: none; }
     .hands { margin-bottom: 6px; gap: 6px; }
     .hbox { padding: 4px 8px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "hh hc ht"; align-items: center; column-gap: 8px; min-height: 38px; }
-    .hands:has(.hbox + .hbox) .hbox { grid-template-columns: 1fr auto; grid-template-areas: "hh ht" "hc hc"; padding: 3px 6px; }
+    .hands:has(.hbox + .hbox) .hbox { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "hh ht" "hc hc"; padding: 2px 6px; min-height: 0; }
+    .hands:has(.hbox + .hbox) .hbox .hh { overflow: hidden; font-size: 10.5px; }
+    .hands:has(.hbox + .hbox) .hbox .ht { font-size: 13px; overflow: visible; }
+    .hands:has(.hbox + .hbox) .hbox .hc { min-height: 22px; }
+    .hands:has(.hbox + .hbox) .chip { height: 22px; min-width: 20px; font-size: 14px; }
     .hbox .hh { grid-area: hh; flex-direction: column; justify-content: center; gap: 0; font-size: 11px; line-height: 1.25; }
     .hands:has(.hbox + .hbox) .hbox .hh { flex-direction: row; }
+    .hbox .di { font-style: normal; }
+    @media (max-width: 380px) { .hands:has(.hbox + .hbox) .hbox .di { display: none; } }
     .hbox .hc { grid-area: hc; margin: 0; min-height: 26px; }
     .hbox .ht { grid-area: ht; font-size: 15px; }
     .keypad { gap: 6px; }
     .kbtn { height: calc(var(--u) * 1.08); font-size: clamp(21px, calc(var(--u) * .52), 28px); border-radius: 12px; }
-    .kbtn.extra { font-size: 14px; line-height: 1.2; }
+    .kbtn.extra { font-size: 14px; line-height: 1.2; padding: 0 2px; }
     .pacts { margin-top: 6px; gap: 6px; grid-template-columns: repeat(5, 1fr); }
     .pacts button, .pacts #nextHandBtn, .pacts #insBtn { grid-column: auto; height: calc(var(--u) * .86); font-size: 14px; padding: 0 2px; border-radius: 11px; }
 
@@ -319,8 +330,7 @@
     .rwait { padding: 0; font-size: 12px; line-height: 1.3; max-width: 200px; }
     .rnet { margin: 0; font-size: 20px; }
     .rwait:empty, .rnet:empty { display: none; }
-    .session { grid-column: 1; grid-row: 2; text-align: left; font-size: 12px; line-height: 1.35; min-width: 0;
-               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .session { grid-column: 1; grid-row: 2; text-align: left; font-size: 12px; line-height: 1.3; min-width: 0; }
     .rfoot .settle { display: none; }
     .rfoot .reset { grid-column: 2; grid-row: 2; width: auto; height: clamp(30px, calc(var(--u) * .74), 44px); padding: 0 10px; font-size: 12px; }
   }
@@ -660,8 +670,14 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.5.0';
+var APP_VERSION = '2.5.1';
 var CHANGELOG = [
+  { v: '2.5.1', date: '2026-12-13', items: [
+    ['修复', '手机上点牌后出现的「改为下一局 / 补到本局」提示条变得很大、盖住牌键，连续点牌会点不到：恢复成小提示条'],
+    ['修复', '提示条上的按钮只对刚才那一步有效：做了别的操作后提示条收起，旧按钮不会再去撤销别的步骤'],
+    ['修复', '庄家停牌后判断新点的牌属于本局还是下一局：庄家 Blackjack 时一律算下一局；用庄家翻底牌之前的真数判断，不受底牌改变真数影响；「能加倍才加倍、否则停牌」的手（如 A7 对 6）已补过牌时按停牌算'],
+    ['修复', '手机上战绩行太长时不再截掉「本金」，改为换行；分成两三手时点数和标签不再被截断，手牌区多出的高度由按钮让出，整屏仍放得下']
+  ] },
   { v: '2.5.0', date: '2026-12-13', items: [
     ['变更', '手机竖屏一屏放下整个牌桌（计数、下注、当前建议、庄家、我的牌、本局结果），按钮高度随屏幕高度自动伸缩'],
     ['变更', '手机上：当前建议改成左边大字、右边说明；庄家的牌和「下一张」提示同一行；手牌框一行；加倍/分牌等五个键一排'],
@@ -876,7 +892,7 @@ var BJ = (function () {
     var hv = handValue(vals);
     if (hv.total > 21) return { act: 'BUST', basic: 'BUST', dev: null, hv: hv };
     if (hv.total === 21 && vals.length === 2 && !opts.splitHand) return { act: 'BJ', basic: 'BJ', dev: null, hv: hv };
-    var canD = vals.length === 2;
+    var canD = vals.length === 2 && !opts.noDouble;
     var canP = vals.length === 2 && hv.pair && opts.canSplit !== false;
     var b = strat(vals, up, tc, canD, canP, false);
     var f = strat(vals, up, tc, canD, canP, !opts.noDev);
@@ -1164,7 +1180,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
 
   // ---------- 状态 ----------
   function newHand(cards, split) { return { cards: cards || [], dbl: false, split: !!split }; }
-  function newRound() { return { up: null, upFace: null, dealer: [], hands: [newHand()], cur: 0, ins: false, stake: null, bet: null }; }
+  function newRound() { return { up: null, upFace: null, dealer: [], hands: [newHand()], cur: 0, ins: false, stake: null, bet: null, tcHole: null }; }
   function fresh(k) {
     k = k || {};
     return { log: [], round: newRound(), hist: k.hist || [], unit: k.unit || 5e7, cap: k.cap || 1e9, bank0: k.bank0 || 5e9,
@@ -1191,7 +1207,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
       ['perHand', 'perHandMax', 'totalMin', 'totalMax', 'hMin', 'hMax'].every(function (k) { return isNum(r.bet[k]); }) ? r.bet : null;
     return { up: up, upFace: up && isFace(r.upFace) && faceToUp(r.upFace) === up ? r.upFace : null,
              dealer: Array.isArray(r.dealer) ? r.dealer.filter(isFace) : [], hands: hands, cur: cur,
-             ins: !!r.ins && up === 11, stake: isNum(r.stake) && r.stake >= 0 ? r.stake : null, bet: b };
+             ins: !!r.ins && up === 11, stake: isNum(r.stake) && r.stake >= 0 ? r.stake : null, bet: b,
+             tcHole: isNum(r.tcHole) ? r.tcHole : null };
   }
   // v1.0.0 的记录没有分类 c：n=1 是一张牌，n=−1 是取消庄家牌（d = −该牌计数）
   function legacyCat(e) { return e.n === 1 ? cat(e.d, 1) : e.n === -1 ? cat(-e.d, -1) : [0, 0, 0]; }
@@ -1348,11 +1365,17 @@ if (typeof module !== 'undefined') module.exports = BJ;
     return -1;
   }
   // 庄家停牌后，我还有「明显还要牌」的手：牌少于 2 张，或建议是要牌/加倍
+  // （只在本局已能结算时调用，所以每手都已有两张牌）
+  //   庄家 Blackjack：玩家没机会行动，一律算下一局
+  //   用庄家翻底牌之前的真数判断（玩家是在那时做的决定）
+  //   「能加倍就加倍、否则停牌」不算还要牌：只看不能加倍时的建议
   function needsCard(h) {
     if (handDone(h)) return false;
-    if (h.cards.length < 2) return true;
-    var r = BJ.decide(vals(h), R.up, tcNow(), { canSplit: false, splitHand: h.split, noDev: S.playStrat === 'basic' });
-    return !!r && (r.act === 'H' || r.act === 'D');
+    var d = BJ.dealerHand(R.up, R.dealer);
+    if (d && d.bj) return false;
+    var tc = R.tcHole != null ? R.tcHole : tcNow();
+    var r = BJ.decide(vals(h), R.up, tc, { canSplit: false, noDouble: true, splitHand: h.split, noDev: S.playStrat === 'basic' });
+    return !!r && r.act === 'H';
   }
   function pendingHand() {
     for (var k = 0; k < R.hands.length; k++) { var j = (R.cur + k) % R.hands.length; if (needsCard(R.hands[j])) return j; }
@@ -1391,8 +1414,9 @@ if (typeof module !== 'undefined') module.exports = BJ;
     autoAdvance();
   }
   function tapDealer(face) {
-    var h = BJ.hilo(BJ.cardValue(face));
+    var h = BJ.hilo(BJ.cardValue(face)), tc0 = tcNow();
     ensureStake(); record(h, 1, cat(h, 1));
+    if (!R.dealer.length) R.tcHole = tc0;    // 底牌之前的真数：判断玩家当时该不该要牌
     R.dealer.push(face);
   }
   // 当前手结束（爆牌 / 21 点 / 加倍后拿到牌）时自动切到下一手
@@ -1444,8 +1468,14 @@ if (typeof module !== 'undefined') module.exports = BJ;
     return function () {
       var a = document.activeElement;
       if (a && a.tagName === 'BUTTON') a.blur();
+      dropActionToast();
       fn.apply(null, arguments); buzz(); save(); render();
     };
+  }
+  // 带按钮的提示条只管「刚才那一步」：做了别的操作就收起来
+  function dropActionToast() {
+    var el = $('toast');
+    if (el.classList.contains('has-btn')) { el.classList.add('hidden'); el.classList.remove('has-btn'); el.innerHTML = ''; }
   }
   var toastTimer = null;
   // 提示条；带 action 时多一个按钮，停留更久
@@ -1455,11 +1485,16 @@ if (typeof module !== 'undefined') module.exports = BJ;
     el.innerHTML = '';
     var t = document.createElement('span'); t.textContent = msg; el.appendChild(t);
     if (action) {
+      // 记下提示时的最后一步：之后有任何新操作（含撤销），按钮就失效，不会撤错一步
+      var s0 = S, top = S.log[S.log.length - 1];
       var b = document.createElement('button'); b.textContent = label;
-      b.addEventListener('click', act(function () { el.classList.add('hidden'); action(); }));
+      b.addEventListener('click', act(function () {
+        if (S !== s0 || S.log[S.log.length - 1] !== top) { toast('已经有新的操作，这个按钮不再生效'); return; }
+        action();
+      }));
       el.appendChild(b);
     }
-    el.classList.toggle('act', !!action);
+    el.classList.toggle('has-btn', !!action);
     el.classList.remove('hidden');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, action ? 8000 : 2600);
   }
@@ -1586,7 +1621,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
       var hv = h.cards.length ? BJ.handValue(vals(h)) : null;
       var tags = (h.split ? '<span class="tag">分</span>' : '') + (h.dbl ? '<span class="tag">加倍</span>' : '');
       var r = res.hands && res.hands[i];
-      box.innerHTML = '<div class="hh"><span>第' + (i + 1) + '手' + tags + '</span>' +
+      box.innerHTML = '<div class="hh"><span><i class="di">第</i>' + (i + 1) + '手' + tags + '</span>' +
         (r ? '<span class="o-' + r.o + '">' + O_TEXT[r.o] + '</span>' : '') + '</div><div class="hc"></div><div class="ht"></div>';
       h.cards.forEach(function (f) { box.children[1].appendChild(chip(f)); });
       box.children[2].textContent = !hv ? (i === R.cur ? '点下方牌键' : '空') :
@@ -1784,7 +1819,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     function disarm() { clearTimeout(timer); timer = null; el.classList.remove('armed'); el.innerHTML = label; }
     el.addEventListener('click', function () {
       if (!timer) { el.classList.add('armed'); el.innerHTML = armedLabel; timer = setTimeout(disarm, 3000); buzz(); return; }
-      disarm(); run(); buzz(); save(); render();
+      disarm(); dropActionToast(); run(); buzz(); save(); render();
     });
   }
   twoTap('shuffle', '洗牌<br>换桌', '再点<br>确认', function () {

@@ -111,11 +111,12 @@ async function layoutReport(page) {
     await page.goto(url);
     await page.evaluate(() => { localStorage.clear(); localStorage.setItem('bj-helper-seen-version', APP_VERSION); });
     await page.reload();
-    const fit = () => page.evaluate(() => {
+    // 分了几手时按钮让出约 10px，下限各放宽 1px
+    const fit = (slack = 0) => page.evaluate(s => {
       const min = sel => Math.min(...[...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect().height));
       return { fits: document.querySelector('.result').getBoundingClientRect().bottom <= innerHeight,
-               keys: min('#keypad .kbtn') >= 40 && min('#dlrPad button') >= 34 && min('.cbtn') >= 38 };
-    });
+               keys: min('#keypad .kbtn') >= 40 && min('#dlrPad button') >= 34 - s && min('.cbtn') >= 38 - s };
+    }, slack);
     await page.evaluate(() => localStorage.setItem('bj-helper-seen-version', '1.0.0'));
     await page.reload();
     check(`${name} 有更新横幅时也放得下`, [await page.locator('#updBanner').isVisible(), (await fit()).fits], [true, true]);
@@ -127,6 +128,24 @@ async function layoutReport(page) {
     check(`${name} 打牌中一屏放下`, await fit(), { fits: true, keys: true });
     await page.click('#dlrPad [data-face="10"]'); await page.click('#dlrPad [data-face="K"]');
     check(`${name} 庄家停牌后一屏放下`, await fit(), { fits: true, keys: true });
+    // 分成三手 + 很长的战绩行：也放得下，三手的点数和标签都不被截断
+    await page.click('#settle2');
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('bj-helper-v2')), one = s.hist[0];
+      s.hist = Array.from({ length: 128 }, (_, i) => Object.assign({}, one, { id: one.id + '-' + i, net: i % 2 ? -123456789 : 98765432, o: i % 3 ? 'L' : 'W' }));
+      s.bank0 = 123456789000;
+      localStorage.setItem('bj-helper-v2', JSON.stringify(s));
+    });
+    await page.reload();
+    const P = f => page.click(`#dlrPad [data-face="${f}"]`), M = f => page.click(`#keypad [data-face="${f}"]`);
+    await P('6'); await M('8'); await M('8'); await page.click('#splitBtn'); await M('8'); await page.click('#splitBtn');
+    await M('10'); await page.click('#nextHandBtn'); await M('10'); await page.click('#nextHandBtn'); await M('10');
+    const clipped = () => page.evaluate(() => [...document.querySelectorAll('#hands .hh, #hands .ht, #session')]
+      .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id));
+    check(`${name} 三手打牌中一屏放下`, [await page.locator('#hands .hbox').count(), await fit(1), await clipped(),
+      (await page.textContent('#session')).includes('本金 121.88B')], [3, { fits: true, keys: true }, [], true]);
+    await P('10'); await P('K');
+    check(`${name} 三手庄家停牌后一屏放下`, [await fit(1), await clipped()], [{ fits: true, keys: true }, []]);
     if (shotDir) await page.screenshot({ path: path.join(shotDir, `phone-${w}x${h}.png`) });
     await page.close();
   }

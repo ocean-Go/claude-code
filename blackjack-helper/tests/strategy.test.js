@@ -128,6 +128,13 @@ play(['8', '8'], '10', -1, 'H', null, MAX);     // 开满3手：88 按硬16 打
 play(['9', '9'], '6', 0, 'S', null, MAX);       // 开满3手：99 按硬18 打
 play(['6', '6'], '4', -1, 'P');                 // 66 对 4：分牌优先，不走 12 对 4 偏离
 
+// 不能加倍时（已经补过牌，或判断“还要不要牌”）：加倍格退回补牌/停牌
+const nd = (cards, up, tc) => { const r = BJ.decide(cards.map(BJ.cardValue), BJ.cardValue(up), tc, { noDouble: true }); return r && r.act; };
+check('A7 对 6 能加倍时加倍', BJ.decide(['A', '7'].map(BJ.cardValue), 6, 0).act, 'D');
+check('A7 对 6 不能加倍 → 停牌', nd(['A', '7'], '6', 0), 'S');
+check('11 对 6 不能加倍 → 补牌', nd(['5', '6'], '6', 0), 'H');
+check('A6 对 4 不能加倍 → 补牌', nd(['A', '6'], '4', 0), 'H');
+
 // ================= 偏离：每条阈值两侧 =================
 // 保险
 check('保险 A @+3 买', BJ.insurance(11, 3), { take: true, dev: '≥ +3' });

@@ -8,6 +8,14 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.5.1] - 2026-12-13
+
+### 修复
+- 手机上点牌后出现的「改为下一局 / 补到本局」提示条变得很大、盖住牌键，连续点牌会点不到：恢复成小提示条
+- 提示条上的按钮只对刚才那一步有效：做了别的操作后提示条收起，旧按钮不会再去撤销别的步骤
+- 庄家停牌后判断新点的牌属于本局还是下一局：庄家 Blackjack 时一律算下一局；用庄家翻底牌之前的真数判断，不受底牌改变真数影响；「能加倍才加倍、否则停牌」的手（如 A7 对 6）已补过牌时按停牌算
+- 手机上战绩行太长时不再截掉「本金」，改为换行；分成两三手时点数和标签不再被截断，手牌区多出的高度由按钮让出，整屏仍放得下
+
 ## [2.5.0] - 2026-12-13
 
 ### 变更
@@ -118,7 +126,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...claude/confident-rubin-wrqqww
+[2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...claude/confident-rubin-wrqqww
+[2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...ea7e030
 [2.4.1]: https://github.com/ocean-Go/claude-code/compare/8df44ea...c8294f5
 [2.4.0]: https://github.com/ocean-Go/claude-code/compare/39408d1...8df44ea
 [2.3.0]: https://github.com/ocean-Go/claude-code/compare/b532514...39408d1
