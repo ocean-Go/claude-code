@@ -8,6 +8,11 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.1.1] - 2026-12-13
+
+### 变更
+- 浏览器标签页标题改为「Math」
+
 ## [2.1.0] - 2026-12-13
 
 ### 变更
@@ -64,7 +69,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...claude/confident-rubin-wrqqww
+[2.1.1]: https://github.com/ocean-Go/claude-code/compare/39293ba...claude/confident-rubin-wrqqww
+[2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...39293ba
 [2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...d533045
 [1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...ee12cec
 [1.2.0]: https://github.com/ocean-Go/claude-code/commit/65e1d97
