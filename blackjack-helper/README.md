@@ -2,7 +2,7 @@
 
 手机竖屏、电脑宽屏都能用的 21 点算牌和策略助手。单个 HTML 文件，不依赖任何外部库，用手机浏览器打开就能用。
 
-- **在线使用**：https://blackjack-helper-woad.vercel.app
+- **在线使用**：https://bj-helper.vercel.app
 - **当前版本**：v2.0.0（见 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 界面布局
