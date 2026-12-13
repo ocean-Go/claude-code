@@ -94,6 +94,17 @@
   .bet.alarm { background: #5a1418; animation: pulse .9s infinite alternate; }
   .bet.alarm .b1 { color: #fff; font-size: 17px; } .bet.alarm .b2 { color: #ffc9c9; }
   .bet.sit { background: #20304a; } .bet.sit .b1 { color: var(--blue); }
+  .bet.next .b2 { color: var(--amber); font-weight: 700; }
+  .rule { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; color: var(--dim); }
+  .rule input { width: 20px; height: 20px; accent-color: var(--green); margin: 0; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 60; max-width: 92vw;
+           background: #f2f4f7; color: #111; font-weight: 700; font-size: 15px; padding: 10px 16px; border-radius: 12px;
+           box-shadow: 0 6px 24px rgba(0, 0, 0, .5); pointer-events: none; }
+  .fatal { position: fixed; left: 10px; right: 10px; top: 10px; z-index: 70; background: #5a1418; color: #fff;
+           border-radius: 14px; padding: 12px; font-size: 14px; }
+  .fatal p { margin: 0 0 8px; }
+  .fatal div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .fatal button { height: 46px; font-weight: 800; background: #fff; color: #5a1418; }
   .shoealert { margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: #7a0f16; color: #fff;
                font-size: 15px; font-weight: 800; line-height: 1.35; animation: pulse .9s infinite alternate; }
   .shoealert.soft { background: #5a3a0a; color: #ffe2a8; animation: none; }
@@ -294,6 +305,9 @@
     /* 更矮（1280×720 笔记本开着书签栏）再压一档 */
     @media (max-height: 680px) {
       .keyhint { display: none; }
+      .shoepanel .ptitle { display: none; }
+      .rule { margin-top: 4px; font-size: 12px; } .rule input { width: 16px; height: 16px; }
+      .inforow button { height: 36px; }
       .rnet { font-size: 21px; margin: 0; }
       .rlines { font-size: 13px; }
       .result .ptitle { margin-bottom: 3px; }
@@ -359,6 +373,7 @@
           </select>
         </div>
       </div>
+      <label class="rule"><input type="checkbox" id="ruleSA1"> 分 A 后每手只发一张（多数赌场规则）</label>
       <div class="snote" id="stratNote"></div>
       <div class="ramp" id="ramp"></div>
     </section>
@@ -437,6 +452,11 @@
 </div>
 
 <!-- 功能介绍 / 更新日志 -->
+<div id="toast" class="toast hidden" role="status"></div>
+<div id="fatal" class="fatal hidden">
+  <p>数据读取出错：<span id="fatalMsg"></span></p>
+  <div><button id="fatalRound">清空本局（保留计数）</button><button id="fatalAll">清空全部数据</button></div>
+</div>
 <div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
   <div class="sheet-head">
     <div class="seg">
@@ -449,14 +469,15 @@
     <div id="paneIntro">
       <h3>一局怎么点</h3>
       <ol>
-        <li><b>下注前</b>看顶部的下注建议（按你选的下注策略算）。</li>
+        <li><b>下注前</b>看顶部的下注建议（按你选的下注策略算）。本局下注在开局时锁定，之后记到的牌只影响橙色的「下一局」建议。</li>
         <li><b>庄家明牌</b>：庄家区是 A 到 K 一排键，第一张点的就是明牌。点错了按「撤销」重点。</li>
         <li><b>我的牌</b>：在下方牌键点你的两张牌，「当前建议」立刻告诉你要牌/停牌/加倍/分牌。要了牌就继续点。</li>
         <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。多开了几手就点「多开一手」，每手分别录牌，点手牌框可以切换。</li>
-        <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停，之后庄家键锁定。</li>
-        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。</li>
+        <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
+        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。</li>
+        <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
         <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
-        <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）。</li>
+        <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）；误点了马上按「撤销」可恢复。</li>
       </ol>
 
       <h3>下注策略</h3>
@@ -508,8 +529,22 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.1.1';
+var APP_VERSION = '2.2.0';
 var CHANGELOG = [
+  { v: '2.2.0', date: '2026-12-13', items: [
+    ['新增', '本局下注在开局时锁定，之后记到的牌只影响「下一局」建议（顶部橙字显示），结算按实际下的注算'],
+    ['新增', '庄家停牌后直接点下一局的庄家明牌或我的第一张牌，自动结算上一局并开新局，撤销一次可退回'],
+    ['新增', '「分 A 后每手只发一张」规则开关（默认开）：分 A 拿到一张自动跳下一手，不能再加倍或再分'],
+    ['新增', '洗牌/换桌误点可以撤销恢复'],
+    ['新增', '本地数据损坏时逐项修复；万一出错显示提示条和修复按钮，不会整页卡住'],
+    ['修复', '庄家停牌后再点庄家键，那张牌没计数'],
+    ['修复', '电脑上点过按钮后按空格，会把那个按钮再点一次（重复记牌）'],
+    ['修复', '加倍拿到牌后建议区仍显示「要牌」；手牌都结束后再点牌会继续加进最后一手'],
+    ['修复', '改一次每手本金产生两条撤销记录'],
+    ['修复', '加码法回放全部历史，现在只算选这个策略（或上次洗牌）之后的输赢'],
+    ['修复', '跳入跳出观望的局不再记入战绩；Ctrl+Shift+Z 不再当作撤销'],
+    ['修复', 'v1.0.0 旧数据迁移时整靴分类统计偏差']
+  ] },
   { v: '2.1.1', date: '2026-12-13', items: [
     ['变更', '浏览器标签页标题改为「Math」']
   ] },
@@ -979,44 +1014,80 @@ if (typeof module !== 'undefined') module.exports = BJ;
 
   // ---------- 状态 ----------
   function newHand(cards, split) { return { cards: cards || [], dbl: false, split: !!split }; }
-  function newRound() { return { up: null, upFace: null, dealer: [], hands: [newHand()], cur: 0, ins: false, stake: null }; }
+  function newRound() { return { up: null, upFace: null, dealer: [], hands: [newHand()], cur: 0, ins: false, stake: null, bet: null }; }
   function fresh(k) {
     k = k || {};
     return { log: [], round: newRound(), hist: k.hist || [], unit: k.unit || 5e7, cap: k.cap || 1e9, bank0: k.bank0 || 5e9,
-             betStrat: k.betStrat || 'tiers', playStrat: k.playStrat || 'dev' };
+             betStrat: k.betStrat || 'tiers', playStrat: k.playStrat || 'dev',
+             sa1: k.sa1 !== false, progFrom: k.progFrom || 0, stash: null };
   }
   function cat(h, sgn) { return h > 0 ? [sgn, 0, 0] : h === 0 ? [0, sgn, 0] : [0, 0, sgn]; }
   function addCat(a, b) { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+
+  // ---------- 读档时逐项检查，坏掉的字段换成默认值，而不是整页出错 ----------
+  function isNum(x) { return typeof x === 'number' && isFinite(x); }
+  function isFace(f) { return FACES.indexOf(f) >= 0; }
+  function cleanHand(h) {
+    if (!h || !Array.isArray(h.cards)) return newHand();
+    return { cards: h.cards.filter(isFace), dbl: !!h.dbl, split: !!h.split };
+  }
+  function cleanRound(r) {
+    if (!r || typeof r !== 'object') return newRound();
+    var hands = (Array.isArray(r.hands) ? r.hands : []).map(cleanHand).slice(0, MAX_HANDS);
+    if (!hands.length) hands = [newHand()];
+    var up = isNum(r.up) && r.up >= 2 && r.up <= 11 && r.up % 1 === 0 ? r.up : null;
+    var cur = isNum(r.cur) && r.cur >= 0 && r.cur < hands.length && r.cur % 1 === 0 ? r.cur : 0;
+    var b = r.bet && typeof r.bet === 'object' && isNum(r.bet.perHand) ? r.bet : null;
+    return { up: up, upFace: up && isFace(r.upFace) && faceToUp(r.upFace) === up ? r.upFace : null,
+             dealer: Array.isArray(r.dealer) ? r.dealer.filter(isFace) : [], hands: hands, cur: cur,
+             ins: !!r.ins && up === 11, stake: isNum(r.stake) && r.stake >= 0 ? r.stake : null, bet: b };
+  }
+  // v1.0.0 的记录没有分类 c：n=1 是一张牌，n=−1 是取消庄家牌（d = −该牌计数）
+  function legacyCat(e) { return e.n === 1 ? cat(e.d, 1) : e.n === -1 ? cat(-e.d, -1) : [0, 0, 0]; }
+  function cleanCat(c) { return Array.isArray(c) && c.length === 3 && c.every(isNum) ? c : null; }
+  function cleanLog(log) {
+    return (Array.isArray(log) ? log : []).filter(function (e) { return e && isNum(e.d) && isNum(e.n); })
+      .map(function (e) { return { d: e.d, n: e.n, c: cleanCat(e.c) || legacyCat(e), s: cleanRound(e.s), h: e.h ? 1 : 0 }; });
+  }
+  function cleanHist(h) {
+    return (Array.isArray(h) ? h : []).filter(function (x) { return x && isNum(x.net); }).map(function (x) {
+      return { net: x.net, o: x.o === 'W' || x.o === 'L' || x.o === 'P' ? x.o : x.net > 0 ? 'W' : x.net < 0 ? 'L' : 'P',
+               stake: isNum(x.stake) ? x.stake : null, tc: isNum(x.tc) ? x.tc : null, bs: typeof x.bs === 'string' ? x.bs : null };
+    });
+  }
+  function pos(x, d) { return isNum(x) && x > 0 ? x : d; }
+  function cleanState(s) {
+    var d = fresh({ unit: pos(s.unit), cap: pos(s.cap), bank0: pos(s.bank0), sa1: s.sa1,
+                    betStrat: BJ.betStrat(s.betStrat).id, playStrat: s.playStrat === 'basic' ? 'basic' : 'dev' });
+    d.log = cleanLog(s.log); d.round = cleanRound(s.round); d.hist = cleanHist(s.hist);
+    d.progFrom = isNum(s.progFrom) && s.progFrom >= 0 ? Math.min(s.progFrom, d.hist.length) : 0;
+    if (s.stash && typeof s.stash === 'object' && Array.isArray(s.stash.log))
+      d.stash = { log: cleanLog(s.stash.log), round: cleanRound(s.stash.round), progFrom: isNum(s.stash.progFrom) ? s.stash.progFrom : 0 };
+    return d;
+  }
+  function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function load() {
-    try {
-      var s = JSON.parse(localStorage.getItem(KEY));
-      if (s && Array.isArray(s.log) && s.round && Array.isArray(s.round.hands)) {
-        var d = fresh(s);
-        d.log = s.log; d.round = s.round;
-        return d;
-      }
-      // 从 v1 迁移：计数合成一条记录，金额设置保留
-      var o = JSON.parse(localStorage.getItem(OLD_KEY));
-      if (o && Array.isArray(o.log)) {
-        var m = fresh({ unit: o.unit, cap: o.cap });
-        var t = { d: 0, n: 0, c: [0, 0, 0] };
-        o.log.forEach(function (e) {
-          t.d += e.d || 0; t.n += e.n || 0;
-          t.c = addCat(t.c, e.c || (e.n === 1 ? cat(e.d, 1) : [0, 0, 0]));
-        });
-        if (t.n || t.d) m.log.push({ d: t.d, n: t.n, c: t.c, s: newRound() });
-        return m;
-      }
-    } catch (e) {}
+    var s = readJSON(KEY);
+    if (s && typeof s === 'object') return cleanState(s);
+    // 从 v1 迁移：计数合成一条记录，金额设置保留
+    var o = readJSON(OLD_KEY);
+    if (o && typeof o === 'object' && Array.isArray(o.log)) {
+      var m = fresh({ unit: pos(o.unit), cap: pos(o.cap) });
+      var t = { d: 0, n: 0, c: [0, 0, 0] };
+      cleanLog(o.log).forEach(function (e) { t.d += e.d; t.n += e.n; t.c = addCat(t.c, e.c); });
+      if (t.n || t.d) m.log.push({ d: t.d, n: t.n, c: t.c, s: newRound(), h: 0 });
+      return m;
+    }
     return fresh();
   }
   var S = load();
   var R = S.round;
   function save() { S.round = R; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  if (!R.bet) { var oldStake = R.stake; lockBet(); if (oldStake != null) R.stake = oldStake; }
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
   // 每一步：计数增量 d、张数增量 n、分类增量 c、动作前的本局快照 s、是否写入了战绩 h
-  function record(d, n, c, h) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: clone(R), h: h ? 1 : 0 }); }
+  function record(d, n, c, h, snap) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: snap || clone(R), h: h ? 1 : 0 }); }
   function totals() {
     var rc = 0, dealt = 0, c = [0, 0, 0];
     for (var i = 0; i < S.log.length; i++) { var e = S.log[i]; rc += e.d; dealt += e.n; c = addCat(c, e.c || [0, 0, 0]); }
@@ -1024,9 +1095,25 @@ if (typeof module !== 'undefined') module.exports = BJ;
   }
   function tcNow() { var t = totals(); return BJ.trueCount(t.rc, t.dealt); }
   function sessionNet() { var s = 0; S.hist.forEach(function (h) { s += h.net; }); return s; }
+  // 加码法只回放「选这个策略之后 / 上次洗牌之后」的输赢
   function plan() {
     return BJ.betPlan(S.betStrat, { tc: tcNow(), unit: S.unit, cap: S.cap, bankroll: S.bank0 + sessionNet(),
-                                    outcomes: S.hist.map(function (h) { return h.o; }) });
+                                    outcomes: S.hist.slice(Math.min(S.progFrom, S.hist.length)).map(function (h) { return h.o; }) });
+  }
+  // 本局下注在开局时锁定（下注发生在发牌之前），之后记到的牌只影响「下一局」
+  function lockBet() {
+    var P = plan();
+    R.bet = { id: P.id, sit: P.sit, leave: P.leave, hMin: P.hMin, hMax: P.hMax, perHand: P.perHand, perHandMax: P.perHandMax,
+              totalMin: P.totalMin, totalMax: P.totalMax, capped: P.capped };
+    R.stake = P.sit ? 0 : P.perHand;
+  }
+  function relockIfEmpty() { if (roundEmpty()) lockBet(); }
+  // 上一局结束、开新局（不写日志，由调用方记一条）；返回是否记入了战绩
+  function rollover() {
+    var res = BJ.settle(R), rec = res.ready && R.stake > 0;
+    if (rec) S.hist.push({ net: res.net, o: res.net > 0 ? 'W' : res.net < 0 ? 'L' : 'P', stake: R.stake, tc: tcNow(), bs: S.betStrat });
+    R = newRound(); lockBet();
+    return rec ? res : null;
   }
   function hand() { return R.hands[R.cur]; }
   function vals(h) { return h.cards.map(BJ.cardValue); }
@@ -1035,23 +1122,58 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function upLabel() { return R.upFace || upFace(R.up); }
   function faceToUp(f) { return f === 'A' ? 11 : (f === 'J' || f === 'Q' || f === 'K') ? 10 : +f; }
   function dealerDone() { var d = BJ.dealerHand(R.up, R.dealer); return !!d && R.dealer.length > 0 && d.done; }
-  // 庄家牌键：第一张是明牌，之后依次是底牌、补牌；庄家停牌后不再接受
+  function rolloverToast(res, hadRound) {
+    toast(res ? '上一局已自动结算 ' + money(res.net) + ' · 撤销可退回' : hadRound ? '上一局没打完，未记战绩 · 撤销可退回' : '');
+  }
+  // 庄家牌键：第一张是明牌，之后依次是底牌、补牌。
+  // 庄家停牌后再点 = 下一局的明牌：自动结算上一局并开新局（只记一条，撤销一次就回到上一局）
   function tapDealerKey(face) {
-    if (R.up == null) {
-      var up = faceToUp(face), h = BJ.hilo(upVal(up));
+    var h = BJ.hilo(BJ.cardValue(face));
+    if (dealerDone()) {
+      var snap = clone(R), res = rollover();
+      R.up = faceToUp(face); R.upFace = face;
+      record(h, 1, cat(h, 1), !!res, snap);
+      rolloverToast(res, true);
+    } else if (R.up == null) {
       ensureStake(); record(h, 1, cat(h, 1));
-      R.up = up; R.upFace = face;
-    } else if (!dealerDone()) tapDealer(face);
+      R.up = faceToUp(face); R.upFace = face;
+    } else tapDealer(face);
   }
   function $(id) { return document.getElementById(id); }
   function buzz() { if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {} }
   function money(v) { return (v > 0 ? '+' : v < 0 ? '−' : '') + BJ.fmtMoney(Math.abs(v)); }
 
   // ---------- 动作 ----------
-  function ensureStake() { if (R.stake == null) R.stake = plan().perHand; }
+  function ensureStake() { if (R.stake == null) lockBet(); }
   function countOnly(d) { record(d, 1, cat(d, 1)); }
+  // 分 A 后每手只发一张（规则开关）
+  function splitAce(h) { return S.sa1 && h.split && h.cards[0] === 'A'; }
+  // 这一手不能再要牌：爆牌 / 21 点 / 加倍拿到牌 / 分 A 拿到一张
+  function handDone(h) {
+    if (h.cards.length < 2) return false;
+    return BJ.handValue(vals(h)).total >= 21 || (h.dbl && h.cards.length >= 3) || splitAce(h);
+  }
+  function openHand() {
+    for (var k = 1; k <= R.hands.length; k++) { var j = (R.cur + k) % R.hands.length; if (!handDone(R.hands[j])) return j; }
+    return -1;
+  }
   function tapMine(face) {
     var h = BJ.hilo(BJ.cardValue(face));
+    // 庄家已停、本局能结算：这张是下一局的牌
+    if (dealerDone() && BJ.settle(R).ready) {
+      var snap = clone(R), res = rollover();
+      hand().cards.push(face);
+      record(h, 1, cat(h, 1), !!res, snap);
+      rolloverToast(res, true);
+      return;
+    }
+    if (handDone(hand())) {
+      var j = openHand();
+      if (j < 0) { record(h, 1, cat(h, 1)); toast('手牌都已结束，这张只计数'); return; }
+      ensureStake(); record(h, 1, cat(h, 1));
+      R.cur = j; hand().cards.push(face); autoAdvance();
+      return;
+    }
     ensureStake(); record(h, 1, cat(h, 1));
     hand().cards.push(face);
     autoAdvance();
@@ -1063,12 +1185,14 @@ if (typeof module !== 'undefined') module.exports = BJ;
   }
   // 当前手结束（爆牌 / 21 点 / 加倍后拿到牌）时自动切到下一手
   function autoAdvance() {
-    var h = hand(), t = BJ.handValue(vals(h)).total;
-    if ((t >= 21 || (h.dbl && h.cards.length >= 3)) && R.cur < R.hands.length - 1) R.cur++;
+    if (handDone(hand()) && R.cur < R.hands.length - 1) R.cur++;
   }
-  function canDbl() { var h = hand(); return h.cards.length === 2 || (h.dbl && h.cards.length <= 3); }
+  function canDbl() { var h = hand(); return !splitAce(h) && (h.cards.length === 2 || (h.dbl && h.cards.length <= 3)); }
   function toggleDbl() { if (!canDbl()) return; record(0, 0); hand().dbl = !hand().dbl; }
-  function canSplit() { var v = vals(hand()); return v.length === 2 && v[0] === v[1] && R.hands.length < MAX_HANDS; }
+  function canSplit() {
+    var h = hand(), v = vals(h);
+    return v.length === 2 && v[0] === v[1] && R.hands.length < MAX_HANDS && !splitAce(h);
+  }
   function doSplit() {
     if (!canSplit()) return;
     record(0, 0);
@@ -1086,22 +1210,35 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function roundEmpty() { return R.up == null && !R.dealer.length && R.hands.length === 1 && !R.hands[0].cards.length; }
   function settleNext() {
     if (roundEmpty()) return;
-    var res = BJ.settle(R);
-    if (res.ready) {
-      record(0, 0, null, true);
-      S.hist.push({ net: res.net, o: res.net > 0 ? 'W' : res.net < 0 ? 'L' : 'P', stake: R.stake, tc: tcNow() });
-    } else {
-      record(0, 0);
-    }
-    R = newRound();
+    var snap = clone(R), res = rollover();
+    record(0, 0, null, !!res, snap);
   }
+  function canUndo() { return S.log.length > 0 || !!S.stash; }
   function undo() {
     var e = S.log.pop();
-    if (!e) return;
+    if (!e) {
+      // 计数已撤销到底：恢复上次洗牌前的整靴记录
+      if (S.stash) { S.log = S.stash.log; R = S.stash.round; S.progFrom = S.stash.progFrom || 0; S.stash = null; toast('已恢复洗牌前的计数'); }
+      return;
+    }
     R = e.s;
     if (e.h && S.hist.length) S.hist.pop();
   }
-  function act(fn) { return function () { fn.apply(null, arguments); buzz(); save(); render(); }; }
+  // 点完按钮马上移走焦点：电脑上按空格/回车不会把刚点的按钮再触发一次
+  function act(fn) {
+    return function () {
+      var a = document.activeElement;
+      if (a && a.tagName === 'BUTTON') a.blur();
+      fn.apply(null, arguments); buzz(); save(); render();
+    };
+  }
+  var toastTimer = null;
+  function toast(msg) {
+    var el = $('toast');
+    if (!msg) return;
+    el.textContent = msg; el.classList.remove('hidden');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.classList.add('hidden'); }, 2600);
+  }
 
   // ---------- 渲染 ----------
   function sign(x) { return x > 0 ? '+' + x.toFixed(1) : x < 0 ? '−' + Math.abs(x).toFixed(1) : '0.0'; }
@@ -1109,7 +1246,18 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function chip(f, cls) { var c = document.createElement('span'); c.className = 'chip' + (cls ? ' ' + cls : ''); c.textContent = f; return c; }
   function amount(lo, hi) { return lo === hi ? BJ.fmtMoney(lo) : BJ.fmtMoney(lo) + '–' + BJ.fmtMoney(hi); }
 
+  // 渲染出错时显示提示条和修复按钮，而不是整页卡住
   function render() {
+    try { renderAll(); $('fatal').classList.add('hidden'); }
+    catch (err) { $('fatalMsg').textContent = String(err && err.message || err); $('fatal').classList.remove('hidden'); }
+  }
+  $('fatalRound').addEventListener('click', function () { R = newRound(); save(); render(); });
+  $('fatalAll').addEventListener('click', function () {
+    if (!confirm('清空全部数据（计数、战绩、设置）？')) return;
+    try { localStorage.removeItem(KEY); localStorage.removeItem(OLD_KEY); } catch (e) {}
+    location.reload();
+  });
+  function renderAll() {
     var t = totals();
     var tc = BJ.trueCount(t.rc, t.dealt);
     var P = plan();
@@ -1123,30 +1271,37 @@ if (typeof module !== 'undefined') module.exports = BJ;
     $('tc').textContent = sign(tc);
     $('tc').className = 'val tc-' + cls;
     $('tcBox').className = 'stat tc' + (cls === 'neg' ? ' tc-neg-bg' : cls === 'pos' ? ' tc-pos-bg' : '');
-    $('undo').disabled = $('undo3').disabled = !S.log.length;
+    $('undo').disabled = $('undo3').disabled = !canUndo();
 
-    // 下注建议
-    var bet = $('bet');
+    // 下注建议：本局（开局时锁定）+ 下一局（按当前真数）
+    var B = R.bet || P, bet = $('bet');
+    var betTxt = function (X) {
+      if (X.sit) return '观望';
+      return (X.hMin === X.hMax ? X.hMin : X.hMin + '–' + X.hMax) + '手 × ' + amount(X.perHand, X.perHandMax);
+    };
+    var nextDiff = (P.sit !== B.sit || P.hMin !== B.hMin || P.hMax !== B.hMax || P.perHand !== B.perHand || P.perHandMax !== B.perHandMax);
+    var tail = nextDiff ? '下一局 ' + betTxt(P) : null;
     if (P.leave) {
       bet.className = 'bet alarm';
       $('bet1').textContent = '⚠ 建议换桌重新洗牌';
-      $('bet2').textContent = '若继续：1手 × ' + BJ.fmtMoney(Math.min(S.unit, S.cap));
-    } else if (P.sit) {
+      $('bet2').textContent = '本局 ' + betTxt(B) + (tail ? ' · ' + tail : '');
+    } else if (B.sit) {
       bet.className = 'bet sit';
-      $('bet1').textContent = '观望 · 本局不下注';
-      $('bet2').textContent = '真数 < +1，只看牌计数（不能跳过就最低注）';
+      $('bet1').textContent = '本局观望 · 不下注';
+      $('bet2').textContent = tail || '真数 < +1，只看牌计数（不能跳过就最低注）';
     } else {
       bet.className = 'bet';
-      var hands = P.hMin === P.hMax ? P.hMin : P.hMin + '–' + P.hMax;
-      $('bet1').textContent = hands + '手 × ' + amount(P.perHand, P.perHandMax);
-      $('bet2').textContent = BJ.betStrat(S.betStrat).name.replace(/（.*/, '') + (P.capped ? ' · 已封顶' : '') +
-        ' · 合计 ' + amount(P.totalMin, P.totalMax);
+      $('bet1').textContent = betTxt(B);
+      $('bet2').textContent = tail || (BJ.betStrat(S.betStrat).name.replace(/（.*/, '') + (B.capped ? ' · 已封顶' : '') +
+        ' · 合计 ' + amount(B.totalMin, B.totalMax));
     }
+    bet.classList.toggle('next', !!tail);
 
     // 策略说明
     var st = BJ.betStrat(S.betStrat);
     if (document.activeElement !== $('betStrat')) $('betStrat').value = S.betStrat;
     $('playStrat').value = S.playStrat;
+    $('ruleSA1').checked = S.sa1;
     $('stratNote').innerHTML = esc(st.desc) +
       (st.kind === 'prog' ? '<br><span class="warn">⚠ 加码法不改变庄家优势，长期期望仍为负。</span>' : '') +
       '<br><span class="plan">' + esc(P.note) + '</span>';
@@ -1175,10 +1330,9 @@ if (typeof module !== 'undefined') module.exports = BJ;
     // 庄家
     var done = dealerDone();
     var stage = R.up == null ? 'up' : done ? 'done' : R.dealer.length ? 'more' : 'hole';
-    $('dNext').textContent = { up: '下一张：明牌', hole: '下一张：底牌', more: '下一张：补牌', done: '庄家已停' }[stage];
+    $('dNext').textContent = { up: '下一张：明牌', hole: '下一张：底牌', more: '下一张：补牌', done: '庄家已停 · 再点＝下一局明牌' }[stage];
     $('dNext').className = 'dnext stage-' + stage;
     $('dlrPad').className = 'pad stage-' + stage;
-    Array.prototype.forEach.call($('dlrPad').children, function (b) { b.disabled = done; });
     var dl = $('dealerLine');
     dl.innerHTML = '';
     var dh = BJ.dealerHand(R.up, R.dealer);
@@ -1256,7 +1410,13 @@ if (typeof module !== 'undefined') module.exports = BJ;
       actEl.className = 'act idle'; actEl.textContent = '庄家行动中 · 看本局结果';
       return null;
     }
-    var r = BJ.decide(v, R.up, tc, { canSplit: R.hands.length < MAX_HANDS, splitHand: h.split, noDev: noDev });
+    if (h.cards.length >= 2 && handDone(h) && BJ.handValue(v).total < 21) {
+      actEl.className = 'act idle';
+      actEl.textContent = multi + (h.dbl ? '加倍完成 · 等庄家' : '分 A 只发一张 · 等庄家');
+      if (canNext()) sub.textContent = '点「下一手」继续';
+      return null;
+    }
+    var r = BJ.decide(v, R.up, tc, { canSplit: R.hands.length < MAX_HANDS && !splitAce(h), splitHand: h.split, noDev: noDev });
     if (!r) {
       actEl.className = 'act idle';
       if (R.up == null && v.length < 2) actEl.textContent = '选庄家明牌，再点你的牌';
@@ -1281,7 +1441,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
   }
 
   function renderResult(res) {
-    if (document.activeElement !== $('stakeInput')) $('stakeInput').value = BJ.fmtMoney(R.stake != null ? R.stake : plan().perHand);
+    if (document.activeElement !== $('stakeInput')) $('stakeInput').value = R.stake ? BJ.fmtMoney(R.stake) : '0';
     var ul = $('rlines');
     ul.innerHTML = '';
     var dh = res.dealer;
@@ -1304,7 +1464,9 @@ if (typeof module !== 'undefined') module.exports = BJ;
     }
     $('rwait').textContent = res.ready ? '' : (roundEmpty() ? '开局后在这里显示每手输赢' : res.why);
     var rn = $('rnet');
-    if (res.ready) {
+    if (res.ready && R.stake === 0) {
+      rn.textContent = '观望局 · 不计输赢'; rn.className = 'rnet o-push';
+    } else if (res.ready) {
       rn.textContent = '本局 ' + money(res.net);
       rn.className = 'rnet ' + (res.net > 0 ? 'o-win' : res.net < 0 ? 'o-lose' : 'o-push');
     } else { rn.textContent = ''; rn.className = 'rnet'; }
@@ -1318,7 +1480,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     var sb = $('settleBtn');
     sb.disabled = roundEmpty();
     sb.classList.toggle('pending', !res.ready);
-    sb.firstChild.textContent = res.ready ? '结算 · 下一局' : '下一局（本局不记战绩）';
+    sb.firstChild.textContent = res.ready && R.stake > 0 ? '结算 · 下一局' : '下一局（本局不记战绩）';
   }
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -1363,23 +1525,28 @@ if (typeof module !== 'undefined') module.exports = BJ;
   $('nextHandBtn').addEventListener('click', act(nextHand));
   $('insBtn').addEventListener('click', act(toggleIns));
   $('settleBtn').addEventListener('click', act(settleNext));
-  $('betStrat').addEventListener('change', act(function () { S.betStrat = $('betStrat').value; $('betStrat').blur(); }));
+  $('betStrat').addEventListener('change', act(function () {
+    S.betStrat = $('betStrat').value; S.progFrom = S.hist.length; relockIfEmpty(); $('betStrat').blur();
+  }));
   $('playStrat').addEventListener('change', act(function () { S.playStrat = $('playStrat').value; $('playStrat').blur(); }));
+  $('ruleSA1').addEventListener('change', act(function () { S.sa1 = $('ruleSA1').checked; $('ruleSA1').blur(); }));
 
-  function moneyInput(id, apply) {
+  // 金额输入：回车或离开输入框时保存；值没变就什么都不做（不会多出撤销记录）
+  function moneyInput(id, get, set) {
     function commit() {
       var v = BJ.parseMoney($(id).value);
-      if (v > 0) apply(v);
-      $(id).blur();
+      if (v > 0 && v !== get()) set(v);
+      if (document.activeElement === $(id)) $(id).blur();
       save(); render();
     }
-    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') commit(); });
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') $(id).blur(); });
     $(id).addEventListener('change', commit);
+    $(id).addEventListener('blur', function () { save(); render(); });
   }
-  moneyInput('unitInput', function (v) { S.unit = v; });
-  moneyInput('capInput', function (v) { S.cap = v; });
-  moneyInput('bankInput', function (v) { S.bank0 = v; });
-  moneyInput('stakeInput', function (v) { record(0, 0); R.stake = v; });
+  moneyInput('unitInput', function () { return S.unit; }, function (v) { S.unit = v; relockIfEmpty(); });
+  moneyInput('capInput', function () { return S.cap; }, function (v) { S.cap = v; relockIfEmpty(); });
+  moneyInput('bankInput', function () { return S.bank0; }, function (v) { S.bank0 = v; relockIfEmpty(); });
+  moneyInput('stakeInput', function () { return R.stake; }, function (v) { record(0, 0); R.stake = v; });
 
   // 两下确认的按钮
   function twoTap(id, label, armedLabel, run) {
@@ -1391,10 +1558,15 @@ if (typeof module !== 'undefined') module.exports = BJ;
     });
   }
   twoTap('shuffle', '洗牌<br>换桌', '再点<br>确认', function () {
-    var keep = S; S = fresh(keep); R = S.round;   // 计数清零，战绩和设置保留
+    // 计数清零，战绩和设置保留；整靴记录留一份，撤销可恢复
+    var keep = S, stash = keep.log.length ? { log: keep.log, round: R, progFrom: keep.progFrom } : keep.stash;
+    S = fresh(keep); S.progFrom = keep.hist.length; S.stash = stash; R = S.round; lockBet();
+    if (stash) toast('已洗牌 · 点撤销可恢复');
   });
   twoTap('resetStats', '清空战绩', '再点一次清空', function () {
-    S.hist = []; S.log.forEach(function (e) { e.h = 0; });
+    S.hist = []; S.progFrom = 0; S.log.forEach(function (e) { e.h = 0; });
+    if (S.stash) S.stash.log.forEach(function (e) { e.h = 0; });
+    relockIfEmpty();
   });
 
   // ---------- 版本 / 功能介绍 / 更新日志 ----------
@@ -1440,7 +1612,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     var mod = e.ctrlKey || e.metaKey;
-    if (mod && e.code !== 'KeyZ') return;
+    if (mod && (e.code !== 'KeyZ' || e.shiftKey)) return;   // Ctrl+Shift+Z 不是撤销
+    if (e.code === 'Space') { e.preventDefault(); return; } // 空格不触发任何按钮
     var run = null, el = null, q = function (s) { return document.querySelector(s); };
     var face = CODE_FACE[e.code];
     if (face && !mod) {

@@ -141,8 +141,11 @@ async function layoutReport(page) {
   await press('Alt+KeyK');
   check('Alt+K 补牌，显示 K', await dealerCards(), ['9', '7', 'K']);
   await press('Shift+Digit5');
-  check('庄家爆牌后庄家键锁定', [await dealerCards(), (await stats())[1]], [['9', '7', 'K'], '6']);
-  check('庄家爆牌 → 结果', await txt('#rnet'), '本局 +50M');
+  check('庄家停牌后 Shift+5 = 下一局明牌（自动结算）', [await dealerCards(), (await stats())[1], (await txt('#session')).startsWith('战绩 1 局')],
+    [['5'], '7', true]);
+  await press('Backspace');
+  check('撤销一次回到上一局', [await dealerCards(), (await stats())[1], await txt('#rnet'), (await txt('#session')).startsWith('还没有战绩')],
+    [['9', '7', 'K'], '6', '本局 +50M', true]);
   await press('Enter');
   check('Enter 结算下一局', [(await txt('#session')).startsWith('战绩 1 局'), await upSel(), await handTexts()], [true, '', ['点下方牌键']]);
   // 分牌 / 加倍 / 下一手 / 多开一手
@@ -178,6 +181,18 @@ async function layoutReport(page) {
   const d0 = (await stats())[1];
   await press('Enter');
   check('点按钮后回车不重复计数', (await stats())[1], d0);
+  await page.click('#keypad [data-face="5"]');
+  const d5 = (await stats())[1];
+  await press('Space');
+  check('点牌键后按空格不重复记牌', (await stats())[1], d5);
+  await press('Backspace');
+  await press('z');
+  const dz = (await stats())[1];
+  await press('Control+Shift+KeyZ');
+  check('Ctrl+Shift+Z 不撤销', (await stats())[1], dz);
+  await press('Control+KeyZ');
+  check('Ctrl+Z 撤销', (await stats())[1], String(+dz - 1));
+  await press('Enter');
   // 输入框里打字不触发快捷键
   const before = await stats();
   await page.fill('#unitInput', '');

@@ -8,6 +8,26 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.2.0] - 2026-12-13
+
+代码审查后的修复和改进。
+
+### 新增
+- 本局下注在开局时锁定，之后记到的牌只影响「下一局」建议（顶部橙字显示），结算按实际下的注算
+- 庄家停牌后直接点下一局的庄家明牌或我的第一张牌，自动结算上一局并开新局，撤销一次可退回
+- 「分 A 后每手只发一张」规则开关（默认开）：分 A 拿到一张自动跳下一手，不能再加倍或再分
+- 洗牌/换桌误点可以撤销恢复
+- 本地数据损坏时逐项修复；万一出错显示提示条和修复按钮，不会整页卡住
+
+### 修复
+- 庄家停牌后再点庄家键，那张牌没计数
+- 电脑上点过按钮后按空格，会把那个按钮再点一次（重复记牌）
+- 加倍拿到牌后建议区仍显示「要牌」；手牌都结束后再点牌会继续加进最后一手
+- 改一次每手本金产生两条撤销记录
+- 加码法回放全部历史，现在只算选这个策略（或上次洗牌）之后的输赢
+- 跳入跳出观望的局不再记入战绩；Ctrl+Shift+Z 不再当作撤销
+- v1.0.0 旧数据迁移时整靴分类统计偏差
+
 ## [2.1.1] - 2026-12-13
 
 ### 变更
@@ -69,7 +89,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.1.1]: https://github.com/ocean-Go/claude-code/compare/39293ba...claude/confident-rubin-wrqqww
+[2.2.0]: https://github.com/ocean-Go/claude-code/compare/abe8f0e...claude/confident-rubin-wrqqww
+[2.1.1]: https://github.com/ocean-Go/claude-code/compare/39293ba...abe8f0e
 [2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...39293ba
 [2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...d533045
 [1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...ee12cec
