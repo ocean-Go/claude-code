@@ -278,6 +278,24 @@ function check(name, got, want) {
   await key('9');
   check('停牌后点我的牌 = 下一局第一张', [await handTexts(), await dChips()], [['硬 9'], []]);
   check('我的牌也自动结算', await session() !== s1, true);
+  // v2.3 保护：先录完庄家、回头补自己的牌，仍算本局
+  await dlr('10'); await dlr('8');
+  const d2 = +(await stats())[1];
+  await key('5');
+  check('庄家已停但我只有 1 张：仍是本局', [await handTexts(), await dChips(), +(await stats())[1]], [['硬 14'], ['10*', '8'], d2 + 1]);
+  await key('4');
+  check('14 对 10 建议要牌：补到本局', [await handTexts(), await dChips(), +(await stats())[1]], [['硬 18'], ['10*', '8'], d2 + 2]);
+  check('补到本局的提示条', [(await txt('#toast span')).includes('补到本局'), await txt('#toast button')], [true, '改为下一局']);
+  await page.click('#toast button');
+  check('「改为下一局」', [await handTexts(), await dChips(), +(await stats())[1], await txt('#toast button')], [['硬 4'], [], d2 + 2, '补到本局']);
+  await page.click('#toast button');
+  check('「补到本局」换回来', [await handTexts(), await dChips(), +(await stats())[1]], [['硬 18'], ['10*', '8'], d2 + 2]);
+  const sPush = await session();
+  await key('2');
+  check('18 该停了：这张算下一局', [await handTexts(), await dChips(), await txt('#toast button')], [['硬 2'], [], '补到本局']);
+  await page.click('#undo');
+  check('撤销一次回到本局', [await handTexts(), await dChips(), +(await stats())[1], await session()], [['硬 18'], ['10*', '8'], d2 + 2, sPush]);
+  await page.click('#settleBtn'); await key('9');
   // 加倍拿到牌后：不再给「要牌」建议；再点牌只计数
   await up(6); await key('2');
   await page.click('#dblBtn'); await key('5');

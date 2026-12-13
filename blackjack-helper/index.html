@@ -476,7 +476,7 @@
         <li><b>我的牌</b>：在下方牌键点你的两张牌，「当前建议」立刻告诉你要牌/停牌/加倍/分牌。要了牌就继续点。</li>
         <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。多开了几手就点「多开一手」，每手分别录牌，点手牌框可以切换。</li>
         <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
-        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。</li>
+        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
         <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
         <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
         <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）；误点了马上点提示条上的「恢复」。</li>
@@ -531,8 +531,12 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.2.0';
+var APP_VERSION = '2.3.0';
 var CHANGELOG = [
+  { v: '2.3.0', date: '2026-12-13', items: [
+    ['新增', '先录完庄家、回头补自己的牌也不会串局：庄家停牌后，你还有没打完的手（不到两张，或建议要牌/加倍）时，再点的牌补进本局'],
+    ['新增', '庄家停牌后点牌时提示条带改正按钮：「改为下一局」/「补到本局」，一点就换过来']
+  ] },
   { v: '2.2.0', date: '2026-12-13', items: [
     ['新增', '本局下注在开局时锁定，之后记到的牌只影响「下一局」建议（顶部橙字显示），结算按实际下的注算'],
     ['新增', '庄家停牌后直接点下一局的庄家明牌或我的第一张牌，自动结算上一局并开新局，撤销一次可退回'],
@@ -1160,14 +1164,36 @@ if (typeof module !== 'undefined') module.exports = BJ;
     for (var k = 1; k <= R.hands.length; k++) { var j = (R.cur + k) % R.hands.length; if (!handDone(R.hands[j])) return j; }
     return -1;
   }
-  function tapMine(face) {
+  // 庄家停牌后，我还有「明显还要牌」的手：牌少于 2 张，或建议是要牌/加倍
+  function needsCard(h) {
+    if (handDone(h)) return false;
+    if (h.cards.length < 2) return true;
+    var r = BJ.decide(vals(h), R.up, tcNow(), { canSplit: false, splitHand: h.split, noDev: S.playStrat === 'basic' });
+    return !!r && (r.act === 'H' || r.act === 'D');
+  }
+  function pendingHand() {
+    for (var k = 0; k < R.hands.length; k++) { var j = (R.cur + k) % R.hands.length; if (needsCard(R.hands[j])) return j; }
+    return -1;
+  }
+  // force: 'cur' 一定补到本局 / 'next' 一定当下一局的牌（提示条上的改正按钮用）
+  function tapMine(face, force) {
     var h = BJ.hilo(BJ.cardValue(face));
-    // 庄家已停、本局能结算：这张是下一局的牌
-    if (dealerDone() && BJ.settle(R).ready) {
+    if (force !== 'cur' && dealerDone() && BJ.settle(R).ready) {
+      var p = force === 'next' ? -1 : pendingHand();
+      if (p >= 0) {
+        // 保护：先录完庄家、回头补自己的牌，这张仍算本局
+        record(h, 1, cat(h, 1));
+        R.cur = p; hand().cards.push(face); autoAdvance();
+        toast('庄家已停，这张补到本局' + (R.hands.length > 1 ? '第' + (p + 1) + '手' : ''), '改为下一局',
+              function () { undo(); tapMine(face, 'next'); });
+        return;
+      }
+      // 庄家已停、本局能结算：这张是下一局的牌
       var snap = clone(R), res = rollover();
       hand().cards.push(face);
       record(h, 1, cat(h, 1), !!res, snap);
-      rolloverToast(res, true);
+      toast(res ? '上一局已自动结算 ' + money(res.net) + ' · 这张算下一局' : '上一局没打完，未记战绩 · 这张算下一局',
+            '补到本局', function () { undo(); tapMine(face, 'cur'); });
       return;
     }
     if (handDone(hand())) {

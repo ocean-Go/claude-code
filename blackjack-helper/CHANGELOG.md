@@ -8,6 +8,12 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.3.0] - 2026-12-13
+
+### 新增
+- 先录完庄家、回头补自己的牌也不会串局：庄家停牌后，你还有没打完的手（不到两张，或建议要牌/加倍）时，再点的牌补进本局
+- 庄家停牌后点牌时提示条带改正按钮：「改为下一局」/「补到本局」，一点就换过来
+
 ## [2.2.0] - 2026-12-13
 
 代码审查后的修复和改进。
@@ -89,7 +95,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.2.0]: https://github.com/ocean-Go/claude-code/compare/abe8f0e...claude/confident-rubin-wrqqww
+[2.3.0]: https://github.com/ocean-Go/claude-code/compare/b532514...claude/confident-rubin-wrqqww
+[2.2.0]: https://github.com/ocean-Go/claude-code/compare/abe8f0e...b532514
 [2.1.1]: https://github.com/ocean-Go/claude-code/compare/39293ba...abe8f0e
 [2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...39293ba
 [2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...d533045
