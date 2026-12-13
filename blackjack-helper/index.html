@@ -194,7 +194,8 @@
   .rfoot .reset.armed { background: var(--red); color: #fff; }
   #shoeStat { font-size: 14px; } #shoeStat b { font-size: 16px; }
   .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 6px; }
-  .inforow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .inforow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .inforow.sync3 { grid-template-columns: 1fr 1fr 1fr; }
   .syncform { display: grid; gap: 8px; margin: 10px 0; }
   .syncform label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
   .syncform input { height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; -webkit-user-select: text; user-select: text; }
@@ -414,7 +415,7 @@
     <section class="inforow">
       <button id="openIntro">功能介绍</button>
       <button id="openLog">更新日志 <span class="appver"></span></button>
-      <button id="openSync">Notion 同步</button>
+      <button id="openSync" class="hidden">Notion 同步</button>
     </section>
   </aside>
 
@@ -478,7 +479,7 @@
     <div class="seg">
       <button id="tabIntro">功能介绍</button>
       <button id="tabLog">更新日志</button>
-      <button id="tabSync">同步</button>
+      <button id="tabSync" class="hidden">同步</button>
     </div>
     <button id="sheetClose" class="sheet-close">关闭</button>
   </div>
@@ -493,7 +494,6 @@
         <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
         <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
         <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
-        <li><b>永久保存战绩</b>：点「Notion 同步」连接你的 Notion 数据库，之后每结算一局自动写一行，换手机、清浏览器都不丢。</li>
         <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
         <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）；误点了马上点提示条上的「恢复」。</li>
       </ol>
@@ -568,8 +568,11 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.4.0';
+var APP_VERSION = '2.4.1';
 var CHANGELOG = [
+  { v: '2.4.1', date: '2026-12-13', items: [
+    ['变更', 'Notion 战绩同步暂时挂起：入口隐藏，不再发送；战绩照常存在本机']
+  ] },
   { v: '2.4.0', date: '2026-12-13', items: [
     ['新增', '战绩同步到 Notion：每结算一局自动在你的 Notion 数据库加一行（时间、输赢、盈亏、本金、手数、真数、策略、牌面明细、设备）'],
     ['新增', '撤销一局时 Notion 里那一行一起删掉；没网时排队，联网后自动补上；「清空战绩」只清本机，Notion 保留'],
@@ -1697,7 +1700,10 @@ if (typeof module !== 'undefined') module.exports = BJ;
 
   // ---------- Notion 同步 ----------
   // 每结算一局写一行；撤销那局就把那一行删掉（移到 Notion 垃圾箱）。离线时排队，联网后补上。
-  function syncOn() { return !!(N.token && N.db); }
+  // Notion 同步暂时挂起：入口隐藏、不发送。恢复时把 SYNC_FEATURE 改成 true（测试用 localStorage 开关打开）
+  var SYNC_FEATURE = false;
+  function syncFeature() { if (SYNC_FEATURE) return true; try { return localStorage.getItem('bj-helper-sync-feature') === '1'; } catch (e) { return false; } }
+  function syncOn() { return syncFeature() && !!(N.token && N.db); }
   function stratShort(id) { return BJ.betStrat(id).name.split('（')[0]; }
   function deviceName() {
     if (N.dev) return N.dev;
@@ -1877,6 +1883,10 @@ if (typeof module !== 'undefined') module.exports = BJ;
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   render();
+  if (syncFeature()) {
+    $('openSync').classList.remove('hidden'); $('tabSync').classList.remove('hidden');
+    document.querySelector('.inforow').classList.add('sync3');
+  }
   kickSync(0);
 })();
 </script>

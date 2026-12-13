@@ -3,7 +3,7 @@
 手机竖屏、电脑宽屏都能用的 21 点算牌和策略助手。单个 HTML 文件，不依赖任何外部库，用手机浏览器打开就能用。
 
 - **在线使用**：https://bj-helper.vercel.app
-- **当前版本**：v2.4.0（见 [CHANGELOG.md](CHANGELOG.md)）
+- **当前版本**：v2.4.1（见 [CHANGELOG.md](CHANGELOG.md)）
 
 ## 界面布局
 
@@ -30,7 +30,7 @@
 - 「撤销」能一直往回撤，连误点的分牌、结算也能撤回
 - 「洗牌/换桌」要在 3 秒内连点两下，只清零计数，战绩和设置保留；误点了马上点提示条上的「恢复」
 - 本地数据损坏时自动逐项修复，出错会显示提示条和修复按钮
-- 数据存在本机浏览器（localStorage），刷新不丢；想永久保存、换设备也能看，连上 Notion（见下）
+- 数据存在本机浏览器（localStorage），刷新不丢
 
 ### 2. 一局怎么录
 
@@ -53,7 +53,9 @@
 - 庄家没打完时按钮显示「下一局（本局不记战绩）」，不会记错账
 - 战绩：局数、胜 / 负 / 平、累计盈亏、当前本金；可撤销，「清空战绩」要连点两下
 
-### 3b. 战绩同步到 Notion
+### 3b. 战绩同步到 Notion（暂时挂起）
+
+**v2.4.1 起暂时挂起**：页面上不显示入口，也不发送任何数据。代码保留，恢复时把 `index.html` 里的 `SYNC_FEATURE` 改成 `true`。
 
 每结算一局，自动在 Notion 数据库「21点战绩」加一行：时间、结果、盈亏、每手本金、手数、真数、策略、累计盈亏、牌面明细（如「庄 10 7 = 17 · 我 10 9 赢 +50M」）、设备。
 
@@ -167,7 +169,7 @@ NODE_PATH=$(npm root -g) node blackjack-helper/tests/ui.test.js [截图目录]
 # 电脑布局（4 种屏幕尺寸一屏放下）+ 键盘快捷键
 NODE_PATH=$(npm root -g) node blackjack-helper/tests/desktop.test.js [截图目录]
 
-# Notion 同步：本地服务器跑 api/notion.js，对接假 Notion，页面真点
+# Notion 同步（功能挂起中，测试会临时打开开关）：本地服务器跑 api/notion.js，对接假 Notion，页面真点
 NODE_PATH=$(npm root -g) node blackjack-helper/tests/sync.test.js
 ```
 

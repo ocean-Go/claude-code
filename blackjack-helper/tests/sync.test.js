@@ -112,7 +112,7 @@ const server = http.createServer((req, res) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(base);
-  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('bj-helper-seen-version', APP_VERSION); });
+  await page.evaluate(() => { localStorage.clear(); localStorage.setItem('bj-helper-seen-version', APP_VERSION); localStorage.setItem('bj-helper-sync-feature', '1'); });
   await page.reload();
   const txt = sel => page.locator(sel).innerText();
   const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
