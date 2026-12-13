@@ -152,6 +152,27 @@
   #shoeStat { font-size: 14px; color: var(--text); }
   #shoeStat b { font-size: 16px; }
   .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 8px; }
+
+  /* ---------- 版本 / 功能介绍 / 更新日志 ---------- */
+  .inforow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .inforow button { height: 50px; font-size: 16px; font-weight: 700; background: #23384d; color: #cfe9ff; }
+  .updbanner { display: grid; grid-template-columns: 1fr 52px; gap: 8px; margin-bottom: 10px; }
+  .updbanner button { min-height: 52px; font-size: 16px; font-weight: 800; background: #17402a; color: #b8ffd5; }
+  .updbanner #updClose { background: var(--panel2); color: var(--dim); font-size: 22px; }
+  .sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column;
+           padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+  .sheet-head { display: grid; grid-template-columns: 1fr 84px; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
+  .sheet-head .seg { margin: 0; }
+  .sheet-close { height: 48px; font-size: 16px; font-weight: 800; background: #e8eef5; color: #0b0f14; }
+  .sheet-body { flex: 1; overflow-y: auto; padding: 4px 16px 24px; font-size: 15px; line-height: 1.65;
+                -webkit-user-select: text; user-select: text; overscroll-behavior: contain; }
+  .sheet-body h3 { font-size: 18px; margin: 18px 0 6px; color: var(--text); }
+  .sheet-body h3 small { font-size: 13px; color: var(--dim); font-weight: 600; margin-left: 6px; }
+  .sheet-body h4 { font-size: 14px; margin: 10px 0 2px; color: var(--green); }
+  .sheet-body ul, .sheet-body ol { margin: 4px 0; padding-left: 20px; }
+  .sheet-body li { margin: 3px 0; }
+  .sheet-body p { margin: 6px 0; color: #cdd6e0; }
+  .sheet-body .ver { color: var(--dim); font-size: 13px; margin-top: 16px; }
 </style>
 </head>
 <body>
@@ -177,6 +198,10 @@
 </header>
 
 <main>
+  <div id="updBanner" class="updbanner hidden">
+    <button id="updOpen">已更新到 <span class="appver"></span> · 查看新内容</button>
+    <button id="updClose" aria-label="关闭">×</button>
+  </div>
   <section class="advice" id="advice">
     <div class="ins" id="ins"></div>
     <div class="act idle" id="act">选庄家明牌，再点你的牌</div>
@@ -230,8 +255,97 @@
       计数：Hi-Lo。剩余副数 =(312−已发)/52，保留1位小数，最小0.5；真数 = 流水数 / 剩余副数，保留1位小数。<br>
       下注档位按真数向下取整（如 +1.9 仍按 +1 档）；偏离打法直接用显示的真数比较阈值。
     </div>
+    <div class="inforow">
+      <button id="openIntro">功能介绍</button>
+      <button id="openLog">更新日志 · <span class="appver"></span></button>
+    </div>
   </section>
 </main>
+
+<!-- 功能介绍 / 更新日志 全屏页 -->
+<div id="sheet" class="sheet hidden" role="dialog" aria-modal="true">
+  <div class="sheet-head">
+    <div class="seg">
+      <button id="tabIntro">功能介绍</button>
+      <button id="tabLog">更新日志</button>
+    </div>
+    <button id="sheetClose" class="sheet-close">关闭</button>
+  </div>
+  <div class="sheet-body">
+    <div id="paneIntro">
+      <h3>一局怎么点</h3>
+      <ol>
+        <li>点<b>庄家明牌</b>（点错直接改选，再点同一张是取消）。</li>
+        <li>点<b>你的两张牌</b>，上方立刻出现大字结论。要了牌就继续点新牌，结论随时更新。</li>
+        <li>庄家底牌、庄家补牌、别人的牌：切到<b>「庄家/其他牌」</b>再点，只计数不进手牌。也可以直接用顶部三个计数键。</li>
+        <li>这局结束点<b>「下一局」</b>：清手牌和庄家牌，计数保留。顶部会显示下一局该下几手、每手多少。</li>
+        <li>点错了随时<b>「撤销」</b>，可以一直往回撤，连误点的「下一局」也能撤回。</li>
+        <li>游戏洗牌或你换桌时，连点两下<b>「洗牌/换桌」</b>清零。</li>
+      </ol>
+
+      <h3>计数器（顶部常驻）</h3>
+      <ul>
+        <li>Hi-Lo：2–6 记 +1，7–9 记 0，10–A 记 −1。</li>
+        <li>剩余副数 =(312−已发)/52，最小 0.5；真数 = 流水数 / 剩余副数。</li>
+        <li>真数颜色：≤ −1 红，≥ +2 绿，其余灰。</li>
+        <li>数据存在本机浏览器，刷新、关掉再开都不丢。</li>
+      </ul>
+
+      <h3>下注建议</h3>
+      <ul>
+        <li>真数 ≤ +1：1手×1单位；+2：2手×1.5；+3：2–3手×3；+4：3手×4；≥ +5：3手×6–8。</li>
+        <li>真数按向下取整定档（+1.9 仍是 +1 档）。</li>
+        <li>真数 ≤ −1：红色提示「建议换桌重新洗牌」。</li>
+        <li>1单位金额和单手上限在下方设置里改，支持 50M、1.5B、5000万、1亿 这类写法。超过上限的档位显示「封顶」。</li>
+      </ul>
+
+      <h3>打法建议</h3>
+      <ul>
+        <li>结论：要牌 / 停牌 / 加倍 / 分牌 / 爆牌 / Blackjack。三张牌以上不能加倍，会自动改成要牌（软18改成停牌）。</li>
+        <li>真数达到阈值时按偏离打法给结论，并标出橙色「偏离 · 真数 ≥ …」和基本策略原本的打法。</li>
+        <li>庄家明牌是 A 时单独显示买不买保险（真数 ≥ +3 才买）。</li>
+        <li>对子会出现「分牌」按钮：分完先打第1手，打完点「下一手」。可以再分，最多 3 手。</li>
+      </ul>
+
+      <h3>整靴检测</h3>
+      <p>算牌只在游戏整靴发牌时有效。助手会统计你点过的小牌(2–6)/中牌(7–9)/大牌(10–A)：</p>
+      <ul>
+        <li>任何一类超过一靴的总数（120/72/120），说明游戏中途洗过牌：红色警告，计数作废。</li>
+        <li>发过半靴后流水数离 0 太远（|z| ≥ 3）：黄色提示，游戏可能每局都洗牌。</li>
+        <li>前提是每张牌都点了。漏点或多点会误报。</li>
+      </ul>
+
+      <h3>规则假设</h3>
+      <p>6副牌 · 发到切牌才洗 · 庄家软17停 · BJ 赔 3:2 · 庄家明牌 A/10 会偷看底牌 · 可分牌后加倍 · 不能投降 · 最多 3 手。规则不同时，策略可能不适用。</p>
+      <p class="ver">当前版本 <span class="appver"></span></p>
+    </div>
+    <div id="paneLog" class="hidden"></div>
+  </div>
+</div>
+
+<!-- 版本与更新日志（与 CHANGELOG.md 保持一致，测试会核对） -->
+<script id="meta">
+var APP_VERSION = '1.2.0';
+var CHANGELOG = [
+  { v: '1.2.0', date: '2026-12-13', items: [
+    ['新增', '设置区显示版本号，新增「功能介绍」和「更新日志」页面'],
+    ['新增', '版本更新后第一次打开，顶部提示新内容；第一次使用时自动打开功能介绍']
+  ] },
+  { v: '1.1.0', date: '2026-12-13', items: [
+    ['新增', '整靴检测：统计已见小牌/中牌/大牌，超过一靴上限时红色警告“游戏中途洗过牌，计数无效”'],
+    ['新增', '发过半靴后计算流水数 z 值，|z| ≥ 3 时黄色提示“游戏可能不是整靴发牌”'],
+    ['新增', '单手下注上限（默认 1B），超过上限的档位显示“封顶”']
+  ] },
+  { v: '1.0.0', date: '2026-12-13', items: [
+    ['新增', 'Hi-Lo 计数器：三个计数大按钮、流水数、已发张数、剩余副数、真数（红/灰/绿）'],
+    ['新增', '下注建议：按真数分 5 档，可设 1 单位金额，B/M 缩写显示；真数 ≤ −1 提示换桌'],
+    ['新增', '打法建议：6副牌 S17 基本策略 + 16 条偏离打法，标注偏离和真数阈值'],
+    ['新增', '庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局'],
+    ['新增', '无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢']
+  ] }
+];
+if (typeof module !== 'undefined') module.exports = { APP_VERSION: APP_VERSION, CHANGELOG: CHANGELOG };
+</script>
 
 <!-- 策略引擎：纯函数，无 DOM 依赖，测试脚本直接加载这一段 -->
 <script id="engine">
@@ -466,6 +580,9 @@ if (typeof module !== 'undefined') module.exports = BJ;
 (function () {
   'use strict';
   var KEY = 'bj-helper-v1';
+  var SEEN_KEY = 'bj-helper-seen-version';
+  var hadData = false, seenVer = null;
+  try { hadData = localStorage.getItem(KEY) != null; seenVer = localStorage.getItem(SEEN_KEY); } catch (e) {}
   var FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var UPS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
   var ACT_TEXT = { H: '要牌', S: '停牌', D: '加倍', P: '分牌', BUST: '爆牌', BJ: 'Blackjack!' };
@@ -781,6 +898,37 @@ if (typeof module !== 'undefined') module.exports = BJ;
   // 双击缩放已由 touch-action: manipulation 禁止（不拦截 touchend，否则快速连点会丢点击）；
   // iOS Safari 会忽略 user-scalable=no，这里再拦截双指缩放手势
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+
+  // ---------- 版本 / 功能介绍 / 更新日志 ----------
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  Array.prototype.forEach.call(document.querySelectorAll('.appver'), function (el) { el.textContent = 'v' + APP_VERSION; });
+  $('paneLog').innerHTML = CHANGELOG.map(function (r) {
+    var groups = {};
+    r.items.forEach(function (it) { (groups[it[0]] = groups[it[0]] || []).push(it[1]); });
+    return '<h3>v' + r.v + '<small>' + r.date + '</small></h3>' + Object.keys(groups).map(function (g) {
+      return '<h4>' + esc(g) + '</h4><ul>' + groups[g].map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>';
+    }).join('');
+  }).join('');
+  function markSeen() { try { localStorage.setItem(SEEN_KEY, APP_VERSION); } catch (e) {} $('updBanner').classList.add('hidden'); }
+  function showTab(tab) {
+    $('tabIntro').classList.toggle('on', tab === 'intro');
+    $('tabLog').classList.toggle('on', tab === 'log');
+    $('paneIntro').classList.toggle('hidden', tab !== 'intro');
+    $('paneLog').classList.toggle('hidden', tab !== 'log');
+  }
+  function openSheet(tab) { showTab(tab); $('sheet').classList.remove('hidden'); $('sheet').querySelector('.sheet-body').scrollTop = 0; markSeen(); }
+  function closeSheet() { $('sheet').classList.add('hidden'); }
+  $('openIntro').addEventListener('click', function () { openSheet('intro'); });
+  $('openLog').addEventListener('click', function () { openSheet('log'); });
+  $('tabIntro').addEventListener('click', function () { showTab('intro'); });
+  $('tabLog').addEventListener('click', function () { showTab('log'); });
+  $('sheetClose').addEventListener('click', closeSheet);
+  $('updOpen').addEventListener('click', function () { openSheet('log'); });
+  $('updClose').addEventListener('click', markSeen);
+  if (seenVer !== APP_VERSION) {
+    if (!seenVer && !hadData) openSheet('intro');          // 第一次使用：打开功能介绍
+    else $('updBanner').classList.remove('hidden');       // 版本更新：顶部提示
+  }
 
   render();
 })();

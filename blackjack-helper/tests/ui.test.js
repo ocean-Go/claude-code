@@ -20,6 +20,32 @@ function check(name, got, want) {
   await page.reload();
 
   const txt = sel => page.locator(sel).innerText();
+  const visible = sel => page.locator(sel).isVisible();
+
+  // 版本 / 功能介绍 / 更新日志
+  const ver = await page.evaluate(() => APP_VERSION);
+  check('首次使用打开功能介绍', await visible('#paneIntro'), true);
+  check('首次使用无更新横幅', await visible('#updBanner'), false);
+  await page.click('#sheetClose');
+  check('关闭功能介绍', await visible('#sheet'), false);
+  await page.click('[data-count="1"]'); await page.click('#undo'); // 产生数据
+  await page.reload();
+  check('看过后不再弹出', await visible('#sheet'), false);
+  check('同版本无横幅', await visible('#updBanner'), false);
+  await page.evaluate(() => localStorage.setItem('bj-helper-seen-version', '1.1.0'));
+  await page.reload();
+  check('旧版本用户看到更新横幅', await visible('#updBanner'), true);
+  check('横幅版本号', await txt('#updOpen'), `已更新到 v${ver} · 查看新内容`);
+  await page.click('#updOpen');
+  check('横幅打开更新日志', await visible('#paneLog'), true);
+  check('日志最新版本在最前', (await txt('#paneLog h3:first-of-type')).startsWith('v' + ver), true);
+  if (shotDir) await page.screenshot({ path: path.join(shotDir, 'ui-changelog.png') });
+  await page.click('#tabIntro');
+  check('切到功能介绍', await visible('#paneIntro'), true);
+  await page.click('#sheetClose');
+  await page.reload();
+  check('看过更新后横幅消失', await visible('#updBanner'), false);
+  check('设置区版本号', await txt('#openLog'), `更新日志 · v${ver}`);
   const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
   const dealer = u => page.locator(`#dealerRow [data-up="${u}"]`).click();
   const stats = async () => [await txt('#rc'), await txt('#dealt'), await txt('#decks'), await txt('#tc')];

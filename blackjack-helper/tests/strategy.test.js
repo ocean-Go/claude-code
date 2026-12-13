@@ -241,5 +241,23 @@ check('整靴 z=3.1 可疑', shoe(109, 60, 91), [[], 3.1, true]);
 check('整靴 z=2.9 正常', shoe(108, 61, 91), [[], 2.9, false]);
 check('整靴 负向可疑', shoe(91, 60, 109), [[], -3.1, true]);
 
+// ================= 版本号 / 更新日志一致性 =================
+const mm = /<script id="meta">([\s\S]*?)<\/script>/.exec(html);
+const mctx = { module: { exports: {} } };
+vm.createContext(mctx);
+vm.runInContext(mm[1], mctx);
+const META = mctx.module.exports;
+const md = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
+const mdVersions = [...md.matchAll(/^## \[(\d+\.\d+\.\d+)\] - (\d{4}-\d{2}-\d{2})$/gm)].map(x => x[1] + ' ' + x[2]);
+check('版本号格式', /^\d+\.\d+\.\d+$/.test(META.APP_VERSION), true);
+check('APP_VERSION = 最新日志版本', META.APP_VERSION, META.CHANGELOG[0].v);
+check('页面日志 = CHANGELOG.md', META.CHANGELOG.map(r => r.v + ' ' + r.date), mdVersions);
+check('每个版本都有内容', META.CHANGELOG.every(r => r.items.length > 0), true);
+const semverDesc = META.CHANGELOG.every((r, i, a) => i === 0 ||
+  a[i - 1].v.split('.').map(Number).reduce((c, x, k) => c || x - r.v.split('.').map(Number)[k], 0) > 0);
+check('版本号从新到旧递减', semverDesc, true);
+const readme = fs.readFileSync(path.join(__dirname, '..', 'README.md'), 'utf8');
+check('README 版本号', readme.includes('v' + META.APP_VERSION), true);
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
