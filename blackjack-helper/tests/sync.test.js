@@ -122,7 +122,7 @@ const server = http.createServer((req, res) => {
     while (Date.now() - t0 < ms) { got = await fn(); if (JSON.stringify(got) === JSON.stringify(want)) break; await page.waitForTimeout(100); }
     check(name, got, want);
   };
-  const win = async () => { await dlr('10'); await key('10'); await key('9'); await dlr('7'); await page.click('#settleBtn'); };
+  const win = async () => { await dlr('10'); await key('10'); await key('9'); await dlr('7'); await page.click('#settle2'); };
 
   check('没连接时按钮', await txt('#openSync'), 'Notion 同步');
   // 没连接时先打一局：连接后要补传
@@ -153,12 +153,12 @@ const server = http.createServer((req, res) => {
   check('时间带时区', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(plain(p1, '时间')), true);
 
   // 第二局：输；撤销这局 → Notion 里那一行删掉
-  await dlr('10'); await key('10'); await key('6'); await dlr('8'); await page.click('#settleBtn');
+  await dlr('10'); await key('10'); await key('6'); await dlr('8'); await page.click('#settle2');
   await until('第二局同步', () => live().length, 2);
   check('第二局累计', plain(live()[1].props, '累计盈亏'), 0);
   await page.click('#undo');
   await until('撤销后 Notion 删掉那一行', () => [live().length, notion.pages.length], [1, 2]);
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   await until('再结算一次重新写入', () => live().length, 2);
 
   // 刷新页面不重复写

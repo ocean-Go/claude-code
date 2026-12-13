@@ -64,7 +64,7 @@ function check(name, got, want) {
   check('初始', await stats(), ['0', '0', '6.0', '0.0']);
   check('初始下注', await txt('#bet1'), '1手 × 50M');
   check('初始建议', await txt('#act'), '选庄家明牌，再点你的牌');
-  check('初始结算按钮不可点', await disabled('#settleBtn'), true);
+  check('初始结算键不可点', [await disabled('#settle2'), await visible('#settleBtn')], [true, false]);
   await page.click('[data-count="1"]');
   await page.click('[data-count="1"]');
   await page.click('[data-count="0"]');
@@ -86,29 +86,29 @@ function check(name, got, want) {
   check('自动计数', await stats(), ['−1', '3', '5.9', '−0.2']);
   check('手牌点数', await handTexts(), ['硬 16']);
   check('结果等待庄家', await txt('#rwait'), '录入庄家底牌和补牌后自动结算');
-  check('没结算时按钮写明不记战绩', (await txt('#settleBtn')).startsWith('下一局（本局不记战绩）'), true);
+  check('没打完时结算键写「下一局」', await txt('#settle2'), '下一局');
   await key('5');
   check('21 点停牌', await txt('#act'), '停牌');
   check('三张牌不能加倍', await disabled('#dblBtn'), true);
   await dlr('7');
   check('第二张是底牌', await dChips(), ['10*', '7']);
   check('庄家点数', await txt('#dealerLine .dtotal'), '= 17 停');
-  check('庄家停牌提示', await txt('#dNext'), '庄家已停 · 再点＝下一局明牌');
+  check('庄家停牌提示（手机简写）', await txt('#dNext'), '庄家已停');
   check('庄家停牌后键仍可点', await page.$$eval('#dlrPad button', bs => bs.some(b => b.disabled)), false);
   check('庄家行动时建议区', await txt('#act'), '庄家行动中 · 看本局结果');
   check('每手结果', await page.$$eval('#rlines li span', els => els.map(e => e.textContent)), ['第1手 21 vs 庄家 17', '赢 +50M']);
   check('本局合计', await txt('#rnet'), '本局 +50M');
   check('手牌框标记赢', await txt('#hands .hbox .hh span:last-child'), '赢');
-  check('结算按钮可点', (await txt('#settleBtn')).startsWith('结算 · 下一局'), true);
+  check('结算键可点', await txt('#settle2'), '结算下一局');
   await shot('ui-result.png');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   check('结算后进战绩', (await txt('#session')).startsWith('战绩 1 局 · 胜 1 负 0 平 0 · 累计 +50M · 本金 5.05B'), true);
   check('结算后清空本局', [await dChips(), await txt('#dNext'), await handTexts(), await txt('#rnet')], [[], '下一张：明牌', ['点下方牌键'], '']);
   check('结算后计数保留（10 10 6 5 7）', await stats(), ['0', '5', '5.9', '0.0']);
   await page.click('#undo');
   check('撤销结算 → 战绩回退', (await txt('#session')).startsWith('还没有战绩'), true);
   check('撤销结算 → 本局恢复', await txt('#rnet'), '本局 +50M');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
 
   // ---------- 分牌 + 加倍：庄家 6，我 8 8 ----------
   await up(6); await key('8'); await key('8');
@@ -134,7 +134,7 @@ function check(name, got, want) {
   check('分牌加倍结果', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['赢 +100M', '赢 +50M']);
   check('合计', await txt('#rnet'), '本局 +150M');
   await shot('ui-split.png');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   check('战绩 2 局', (await txt('#session')).startsWith('战绩 2 局 · 胜 2 负 0 平 0 · 累计 +200M'), true);
 
   // ---------- 点手牌框切换、多开一手 ----------
@@ -146,7 +146,7 @@ function check(name, got, want) {
   await page.locator('#hands .hbox').first().click();
   check('点框切回第 1 手', await txt('#handInfo'), '正在录第 1 手');
   check('12 对 5 停', await txt('#act'), '停牌');
-  await page.click('#settleBtn'); // 没打完：不记战绩
+  await page.click('#settle2'); // 没打完：不记战绩
   check('没打完的局不记战绩', (await txt('#session')).startsWith('战绩 2 局'), true);
 
   // ---------- 保险 ----------
@@ -162,7 +162,7 @@ function check(name, got, want) {
   check('庄家 BJ', await txt('#dealerLine .dtotal'), '= Blackjack');
   check('保险赔 2:1 抵消主注', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['输 −50M', '+50M']);
   check('保险局合计 0', await txt('#rnet'), '本局 0');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   check('平局进战绩', (await txt('#session')).startsWith('战绩 3 局 · 胜 2 负 0 平 1'), true);
 
   // ---------- 打法选择：16 对 10 真数 ≥ 0 偏离停牌 ----------
@@ -176,7 +176,7 @@ function check(name, got, want) {
   check('仅基本策略：要牌', await txt('#act'), '要牌');
   check('仅基本策略无偏离标记', await txt('#devWrap'), '');
   await page.selectOption('#playStrat', 'dev');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
 
   // ---------- 下注策略 ----------
   check('默认原定档位', await page.inputValue('#betStrat'), 'tiers');
@@ -199,7 +199,7 @@ function check(name, got, want) {
   // 输一局 → 2 单位
   await up(10); await key('10'); await key('7'); await dlr('10');
   check('输一局', await txt('#rnet'), '本局 −50M');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   check('马丁：输了翻倍', await txt('#bet1'), '1手 × 100M');
   check('马丁注额进下一局每手', await page.inputValue('#stakeInput'), '100M');
   await page.selectOption('#betStrat', 'tiers');
@@ -223,7 +223,7 @@ function check(name, got, want) {
   await page.fill('#stakeInput', ''); await page.type('#stakeInput', '300M'); await page.press('#stakeInput', 'Enter');
   await dlr('10'); await dlr('7');
   check('按改过的每手本金结算', await txt('#rnet'), '本局 +300M');
-  await page.click('#settleBtn');
+  await page.click('#settle2');
 
   // ---------- 刷新保留 / 清空战绩 ----------
   const before = [await stats(), await txt('#session'), await page.inputValue('#unitInput')];
@@ -261,7 +261,7 @@ function check(name, got, want) {
   check('记到别人的牌后本局下注不变', [await txt('#tc'), await txt('#bet1'), await txt('#bet2')], ['+2.1', '1手 × 50M', '下一局 2手 × 75M']);
   await up(10); await key('10'); await key('9'); await dlr('7');
   check('按锁定的 50M 结算', [await page.inputValue('#stakeInput'), await txt('#rnet')], ['50M', '本局 +50M']);
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   const s0 = await session();
   // 庄家停牌后直接点下一局的明牌：自动结算 + 开新局，一次撤销退回
   await up(6); await key('10'); await key('10'); await dlr('10'); await dlr('K');
@@ -296,7 +296,7 @@ function check(name, got, want) {
   check('18 该停了：这张算下一局', [await handTexts(), await dChips(), await txt('#toast button')], [['硬 2'], [], '补到本局']);
   await page.click('#undo');
   check('撤销一次回到本局', [await handTexts(), await dChips(), +(await stats())[1], await session()], [['硬 18'], ['10*', '8'], d2 + 2, sPush]);
-  await page.click('#settleBtn'); await key('9');
+  await page.click('#settle2'); await key('9');
   // 加倍拿到牌后：不再给「要牌」建议；再点牌只计数
   await up(6); await key('2');
   await page.click('#dblBtn'); await key('5');
@@ -304,7 +304,7 @@ function check(name, got, want) {
   const d1 = (await stats())[1];
   await key('3');
   check('手牌结束后点牌只计数', [await handTexts(), (await stats())[1], (await txt('#toast')).includes('只计数')], [['硬 16'], String(+d1 + 1), true]);
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   // 分 A：每手只发一张
   await up(5); await key('A'); await key('A');
   await page.click('#splitBtn');
@@ -321,7 +321,7 @@ function check(name, got, want) {
   check('改每手本金只多一条记录', [await logLen() - l0, await page.inputValue('#stakeInput')], [1, '80M']);
   await page.fill('#stakeInput', ''); await page.type('#stakeInput', '80M'); await page.press('#stakeInput', 'Enter');
   check('值没变不记录', await logLen() - l0, 1);
-  await page.click('#settleBtn');
+  await page.click('#settle2');
   // 跳入跳出观望局不记战绩
   await page.click('#shuffle'); await page.click('#shuffle');
   check('洗牌后提示条有「恢复」', await txt('#toast button'), '恢复');
@@ -337,8 +337,8 @@ function check(name, got, want) {
   await page.selectOption('#betStrat', 'wong');
   const s2 = await session();
   await up(10); await key('10'); await key('9'); await dlr('7');
-  check('观望局不计输赢', [await txt('#rnet'), (await txt('#settleBtn')).startsWith('下一局（本局不记战绩）')], ['观望局 · 不计输赢', true]);
-  await page.click('#settleBtn');
+  check('观望局不计输赢', [await txt('#rnet'), (await txt('#settle2')) === '下一局'], ['观望局 · 不计输赢', true]);
+  await page.click('#settle2');
   check('观望局不进战绩', await session(), s2);
   await page.selectOption('#betStrat', 'tiers');
   await page.click('#shuffle'); await page.click('#shuffle');

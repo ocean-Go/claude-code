@@ -104,6 +104,33 @@ async function layoutReport(page) {
     await page.close();
   }
 
+  // 手机一屏：计数 → 本局结果整块放下（iPhone 去掉浏览器栏后的可见高度），按钮不小于下限
+  for (const [w, h, name] of [[390, 664, 'iPhone 14 Safari'], [393, 688, 'iPhone 15 Chrome'], [430, 740, 'iPhone Pro Max']]) {
+    const page = await browser.newPage({ viewport: { width: w, height: h }, isMobile: true, hasTouch: true });
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(url);
+    await page.evaluate(() => { localStorage.clear(); localStorage.setItem('bj-helper-seen-version', APP_VERSION); });
+    await page.reload();
+    const fit = () => page.evaluate(() => {
+      const min = sel => Math.min(...[...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect().height));
+      return { fits: document.querySelector('.result').getBoundingClientRect().bottom <= innerHeight,
+               keys: min('#keypad .kbtn') >= 40 && min('#dlrPad button') >= 34 && min('.cbtn') >= 38 };
+    });
+    await page.evaluate(() => localStorage.setItem('bj-helper-seen-version', '1.0.0'));
+    await page.reload();
+    check(`${name} 有更新横幅时也放得下`, [await page.locator('#updBanner').isVisible(), (await fit()).fits], [true, true]);
+    await page.click('#updClose');
+    check(`${name} ${w}×${h} 空局一屏放下`, await fit(), { fits: true, keys: true });
+    // 一局打到庄家停牌：牌面、建议、结果都显示时也放得下
+    for (const f of ['6']) await page.click(`#dlrPad [data-face="${f}"]`);
+    await page.click('#keypad [data-face="A"]'); await page.click('#keypad [data-face="7"]');
+    check(`${name} 打牌中一屏放下`, await fit(), { fits: true, keys: true });
+    await page.click('#dlrPad [data-face="10"]'); await page.click('#dlrPad [data-face="K"]');
+    check(`${name} 庄家停牌后一屏放下`, await fit(), { fits: true, keys: true });
+    if (shotDir) await page.screenshot({ path: path.join(shotDir, `phone-${w}x${h}.png`) });
+    await page.close();
+  }
+
   // 键盘快捷键
   const page = await browser.newPage({ viewport: { width: 1440, height: 790 } });
   page.on('pageerror', e => errors.push(e.message));

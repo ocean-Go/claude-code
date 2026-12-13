@@ -233,6 +233,98 @@
   .sheet-body td { padding: 3px 10px 3px 0; border-bottom: 1px solid var(--line); }
 
   /* ================= 电脑：左侧计数/下注，右侧牌桌（庄家在上、玩家在下） ================= */
+  /* ================= 手机紧凑版：牌桌部分（计数→本局结果）一屏放下 =================
+     --u = 一排按钮的高度，按屏幕可用高度伸缩：扣掉固定部分约 366px，剩下的分给 7.6 排按钮 */
+  @media (max-width: 999px) {
+    :root { --u: clamp(34px, calc((100vh - 366px) / 7.6), 62px); }
+    @supports (height: 100dvh) { :root { --u: clamp(34px, calc((100dvh - 366px) / 7.6), 62px); } }
+    /* 顶部有「已更新」横幅时，按钮再缩一点给它让出 43px */
+    body:has(#updBanner:not(.hidden)) { --u: clamp(34px, calc((100vh - 409px) / 7.6), 62px); }
+    @supports (height: 100dvh) { body:has(#updBanner:not(.hidden)) { --u: clamp(34px, calc((100dvh - 409px) / 7.6), 62px); } }
+    .app section, #updBanner { margin: 5px 8px 0; }
+    .panel { padding: 7px 8px; border-radius: 14px; }
+    header.counter { padding: calc(4px + env(safe-area-inset-top)) 8px 6px; }
+    .stats { gap: 5px; align-items: stretch; }
+    .stat { padding: 2px 4px; border-radius: 10px; }
+    .stat .lbl { font-size: 11px; line-height: 1.2; }
+    .stat .val { font-size: 19px; line-height: 1.12; }
+    .stat.tc { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .stat.tc .val { font-size: 30px; line-height: 1.1; }
+    .cnt { gap: 6px; margin-top: 5px; }
+    .cbtn { height: var(--u); font-size: clamp(18px, calc(var(--u) * .46), 24px); }
+    .cbtn small { font-size: 11px; }
+    .cnthint { display: none; }
+    .bar { margin-top: 5px; gap: 6px; grid-template-columns: 66px 1fr 66px; }
+    .sbtn { min-height: 0; height: var(--u); font-size: 14px; line-height: 1.2; }
+    .bet { padding: 2px 6px; }
+    .bet .b1 { font-size: 18px; line-height: 1.15; }
+    .bet .b2 { font-size: 11px; line-height: 1.3; }
+    .bet.alarm .b1 { font-size: 15px; }
+    .shoealert { margin-top: 5px; padding: 6px 8px; font-size: 13px; }
+    .updbanner { grid-template-columns: 1fr 44px; gap: 6px; }
+    .updbanner button { min-height: 38px; font-size: 14px; }
+
+    /* 当前建议：左边大字，右边偏离和说明 */
+    .advice { min-height: 54px; padding: 6px 12px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto auto auto 1fr;
+              align-items: center; column-gap: 12px; text-align: left; }
+    .advice .ptitle { display: none; }
+    .act { grid-column: 1; grid-row: 1 / -1; font-size: 40px; letter-spacing: 1px; }
+    .ins { grid-column: 2; grid-row: 2; }
+    #devWrap { grid-column: 2; grid-row: 3; }
+    .sub { grid-column: 2; grid-row: 4; }
+    /* 没有结论时（等录牌）：居中一行提示 */
+    .advice:has(.act.idle) { display: flex; flex-direction: column; justify-content: center; text-align: center; }
+    .act.idle { font-size: 17px; padding: 4px 0; }
+    .ins { font-size: 13px; }
+    .ins.take { font-size: 18px; margin: 0; }
+    #devWrap:empty, .sub:empty { display: none; }
+    .dev { font-size: 13px; margin-top: 0; padding: 2px 8px; }
+    .sub { font-size: 12px; margin-top: 2px; line-height: 1.35; }
+
+    /* 庄家：标题、已点的牌、「下一张」同一行 */
+    .dealer { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; }
+    .dealer .ptitle { display: contents; }
+    .dealer .ptitle > span { grid-column: 1; grid-row: 1; font-size: 13px; }
+    .dnext { grid-column: 3; grid-row: 1; font-size: 12px; padding: 2px 8px; }
+    .dline { grid-column: 2; grid-row: 1; margin: 0; min-height: 28px; font-size: 13px; gap: 3px; min-width: 0; }
+    .dhint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dhint.later { display: none; }
+    .dlong { display: none; }         /* 手机上只写「庄家已停」，功能介绍里有说明 */   /* 右边「下一张：底牌」已经说明了 */
+    .pad { grid-column: 1 / -1; grid-row: 2; margin-top: 6px; gap: 5px; }
+    .pad button { height: calc(var(--u) * .88); font-size: 19px; border-radius: 11px; }
+    .chip { height: 26px; min-width: 24px; font-size: 16px; border-radius: 6px; }
+
+    /* 我的牌：手牌框一行（多手时两行），操作键一排 */
+    .player .ptitle { display: none; }
+    .hands { margin-bottom: 6px; gap: 6px; }
+    .hbox { padding: 4px 8px; display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "hh hc ht"; align-items: center; column-gap: 8px; min-height: 38px; }
+    .hands:has(.hbox + .hbox) .hbox { grid-template-columns: 1fr auto; grid-template-areas: "hh ht" "hc hc"; padding: 3px 6px; }
+    .hbox .hh { grid-area: hh; flex-direction: column; justify-content: center; gap: 0; font-size: 11px; line-height: 1.25; }
+    .hands:has(.hbox + .hbox) .hbox .hh { flex-direction: row; }
+    .hbox .hc { grid-area: hc; margin: 0; min-height: 26px; }
+    .hbox .ht { grid-area: ht; font-size: 15px; }
+    .keypad { gap: 6px; }
+    .kbtn { height: calc(var(--u) * 1.08); font-size: clamp(21px, calc(var(--u) * .52), 28px); border-radius: 12px; }
+    .kbtn.extra { font-size: 14px; line-height: 1.2; }
+    .pacts { margin-top: 6px; gap: 6px; grid-template-columns: repeat(5, 1fr); }
+    .pacts button, .pacts #nextHandBtn, .pacts #insBtn { grid-column: auto; height: calc(var(--u) * .86); font-size: 14px; padding: 0 2px; border-radius: 11px; }
+
+    /* 本局结果：两行。结算用牌键区的「结算下一局」；清空战绩放右下 */
+    .result { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; }
+    .result .ptitle { grid-column: 1; grid-row: 1; margin: 0; justify-content: flex-start; align-items: center; gap: 10px; }
+    .result .stakebox input { width: 76px; height: 30px; font-size: 15px; }
+    .rlines { display: none; }
+    .rsum, .rfoot { display: contents; }
+    .rwait, .rnet { grid-column: 2; grid-row: 1; text-align: right; }
+    .rwait { padding: 0; font-size: 12px; line-height: 1.3; max-width: 200px; }
+    .rnet { margin: 0; font-size: 20px; }
+    .rwait:empty, .rnet:empty { display: none; }
+    .session { grid-column: 1; grid-row: 2; text-align: left; font-size: 12px; line-height: 1.35; min-width: 0;
+               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .rfoot .settle { display: none; }
+    .rfoot .reset { grid-column: 2; grid-row: 2; width: auto; height: clamp(30px, calc(var(--u) * .74), 44px); padding: 0 10px; font-size: 12px; }
+  }
+
   @media (min-width: 1000px) {
     html, body { height: 100%; overflow: hidden; }
     body { display: block; padding: 12px; }
@@ -492,7 +584,7 @@
         <li><b>我的牌</b>：在下方牌键点你的两张牌，「当前建议」立刻告诉你要牌/停牌/加倍/分牌。要了牌就继续点。</li>
         <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。多开了几手就点「多开一手」，每手分别录牌，点手牌框可以切换。</li>
         <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
-        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
+        <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」（手机上是牌键区的「结算下一局」）记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
         <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
         <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
         <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）；误点了马上点提示条上的「恢复」。</li>
@@ -568,8 +660,14 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.4.1';
+var APP_VERSION = '2.5.0';
 var CHANGELOG = [
+  { v: '2.5.0', date: '2026-12-13', items: [
+    ['变更', '手机竖屏一屏放下整个牌桌（计数、下注、当前建议、庄家、我的牌、本局结果），按钮高度随屏幕高度自动伸缩'],
+    ['变更', '手机上：当前建议改成左边大字、右边说明；庄家的牌和「下一张」提示同一行；手牌框一行；加倍/分牌等五个键一排'],
+    ['变更', '手机上本局结果压成两行，结算用牌键区的「结算下一局」（没打完时显示「下一局」），没有可撤销的记录时撤销键变灰'],
+    ['变更', '手机上去掉计数键下面的说明文字（功能介绍里有），庄家停牌提示简写为「庄家已停」']
+  ] },
   { v: '2.4.1', date: '2026-12-13', items: [
     ['变更', 'Notion 战绩同步暂时挂起：入口隐藏，不再发送；战绩照常存在本机']
   ] },
@@ -1456,7 +1554,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     // 庄家
     var done = dealerDone();
     var stage = R.up == null ? 'up' : done ? 'done' : R.dealer.length ? 'more' : 'hole';
-    $('dNext').textContent = { up: '下一张：明牌', hole: '下一张：底牌', more: '下一张：补牌', done: '庄家已停 · 再点＝下一局明牌' }[stage];
+    $('dNext').innerHTML = { up: '下一张：明牌', hole: '下一张：底牌', more: '下一张：补牌', done: '庄家已停<span class="dlong"> · 再点＝下一局明牌</span>' }[stage];
     $('dNext').className = 'dnext stage-' + stage;
     $('dlrPad').className = 'pad stage-' + stage;
     var dl = $('dealerLine');
@@ -1471,6 +1569,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
       dl.appendChild(tot);
     } else if (!R.dealer.length) {
       var hint = document.createElement('span');
+      hint.className = 'dhint' + (R.up ? ' later' : '');
       hint.textContent = R.up ? '轮到庄家时接着点底牌、补牌' : '先点庄家明牌';
       dl.appendChild(hint);
     }
@@ -1608,6 +1707,10 @@ if (typeof module !== 'undefined') module.exports = BJ;
     sb.disabled = roundEmpty();
     sb.classList.toggle('pending', !res.ready);
     sb.firstChild.textContent = res.ready && R.stake > 0 ? '结算 · 下一局' : '下一局（本局不记战绩）';
+    var s2 = $('settle2');
+    s2.disabled = roundEmpty();
+    s2.textContent = res.ready && R.stake > 0 ? '结算下一局' : '下一局';
+    $('undo2').disabled = !canUndo();
   }
 
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }

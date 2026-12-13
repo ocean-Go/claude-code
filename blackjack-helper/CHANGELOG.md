@@ -8,6 +8,14 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.5.0] - 2026-12-13
+
+### 变更
+- 手机竖屏一屏放下整个牌桌（计数、下注、当前建议、庄家、我的牌、本局结果），按钮高度随屏幕高度自动伸缩
+- 手机上：当前建议改成左边大字、右边说明；庄家的牌和「下一张」提示同一行；手牌框一行；加倍/分牌等五个键一排
+- 手机上本局结果压成两行，结算用牌键区的「结算下一局」（没打完时显示「下一局」），没有可撤销的记录时撤销键变灰
+- 手机上去掉计数键下面的说明文字（功能介绍里有），庄家停牌提示简写为「庄家已停」
+
 ## [2.4.1] - 2026-12-13
 
 ### 变更
@@ -110,7 +118,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.4.1]: https://github.com/ocean-Go/claude-code/compare/8df44ea...claude/confident-rubin-wrqqww
+[2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...claude/confident-rubin-wrqqww
+[2.4.1]: https://github.com/ocean-Go/claude-code/compare/8df44ea...c8294f5
 [2.4.0]: https://github.com/ocean-Go/claude-code/compare/39408d1...8df44ea
 [2.3.0]: https://github.com/ocean-Go/claude-code/compare/b532514...39408d1
 [2.2.0]: https://github.com/ocean-Go/claude-code/compare/abe8f0e...b532514
