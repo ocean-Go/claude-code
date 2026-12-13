@@ -49,7 +49,7 @@ function check(name, got, want) {
   await page.click('#sheetClose');
   await page.reload();
   check('看过更新后横幅消失', await visible('#updBanner'), false);
-  check('版本号按钮', await txt('#openLog'), `更新日志 · v${ver}`);
+  check('版本号按钮', await txt('#openLog'), `更新日志 v${ver}`);
 
   const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
   // 庄家区是同一排 A–K 键：第一张是明牌，之后是底牌、补牌

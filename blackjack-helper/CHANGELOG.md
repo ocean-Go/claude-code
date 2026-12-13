@@ -8,6 +8,16 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.4.0] - 2026-12-13
+
+### 新增
+- 战绩同步到 Notion：每结算一局自动在你的 Notion 数据库加一行（时间、输赢、盈亏、本金、手数、真数、策略、牌面明细、设备）
+- 撤销一局时 Notion 里那一行一起删掉；没网时排队，联网后自动补上；「清空战绩」只清本机，Notion 保留
+- 设置区「Notion 同步」按钮显示同步状态，点开填密钥和数据库链接
+
+### 变更
+- 「更新日志」按钮去掉中间的点，三个按钮一行放下
+
 ## [2.3.0] - 2026-12-13
 
 ### 新增
@@ -95,7 +105,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.3.0]: https://github.com/ocean-Go/claude-code/compare/b532514...claude/confident-rubin-wrqqww
+[2.4.0]: https://github.com/ocean-Go/claude-code/compare/39408d1...claude/confident-rubin-wrqqww
+[2.3.0]: https://github.com/ocean-Go/claude-code/compare/b532514...39408d1
 [2.2.0]: https://github.com/ocean-Go/claude-code/compare/abe8f0e...b532514
 [2.1.1]: https://github.com/ocean-Go/claude-code/compare/39293ba...abe8f0e
 [2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...39293ba

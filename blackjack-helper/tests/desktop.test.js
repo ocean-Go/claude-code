@@ -20,11 +20,13 @@ const SIZES = [
   [1920, 960],   // 1080p 显示器
 ];
 
-// 最挤的状态：更新横幅 + 整靴警告 + 加码法风险提示 + 战绩 + 3 手（分牌两次、加倍）+ 保险 + 庄家补牌 + 4 行结果
+// 最挤的状态：更新横幅 + Notion 同步失败提示 + 整靴警告 + 加码法风险提示 + 战绩 + 3 手（分牌两次、加倍）+ 保险 + 庄家补牌 + 4 行结果
 async function crowd(page) {
   await page.evaluate(() => {
     localStorage.clear();
     localStorage.setItem('bj-helper-seen-version', '1.3.0');
+    // 连了 Notion 但发不出去：同步按钮显示待同步/未同步
+    localStorage.setItem('bj-helper-notion', JSON.stringify({ token: 'ntn_test', db: '0123456789abcdef0123456789abcdef' }));
     localStorage.setItem('bj-helper-v2', JSON.stringify({ log: [], round: { up: null, dealer: [], hands: [{ cards: [], dbl: false, split: false }], cur: 0, ins: false, stake: null },
       hist: [], unit: 5e7, cap: 1e9, bank0: 5e9, betStrat: 'martingale', playStrat: 'dev' }));
   });
@@ -78,7 +80,8 @@ async function layoutReport(page) {
     await crowd(page);
     const tag = `${w}×${h}`;
     check(`${tag} 进入最挤状态`, [await page.locator('#rlines li').count(), await page.locator('#hands .hbox').count(),
-      await page.locator('#openLog.new').count(), await page.locator('#shoeAlert').isVisible()], [4, 3, 1, true]);
+      await page.locator('#openLog.new').count(), await page.locator('#shoeAlert').isVisible(),
+      (await page.locator('#openSync').innerText()).startsWith('Notion ')], [4, 3, 1, true, true]);
     check(`${tag} 电脑不显示更新横幅（改为高亮按钮）`, await page.locator('#updBanner').isVisible(), false);
     const r = await layoutReport(page);
     check(`${tag} 牌桌布局`, r.grid, { sideLeft: true, dealerTop: true, adviceResultRow: true, playerBottom: true, dealerOneRow: true });

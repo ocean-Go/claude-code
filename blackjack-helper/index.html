@@ -194,8 +194,20 @@
   .rfoot .reset.armed { background: var(--red); color: #fff; }
   #shoeStat { font-size: 14px; } #shoeStat b { font-size: 16px; }
   .foot { font-size: 12px; color: var(--dim); line-height: 1.6; margin-top: 6px; }
-  .inforow { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .inforow button { height: 48px; font-size: 16px; font-weight: 700; background: #23384d; color: #cfe9ff; }
+  .inforow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .syncform { display: grid; gap: 8px; margin: 10px 0; }
+  .syncform label { display: grid; gap: 4px; font-size: 13px; color: var(--dim); }
+  .syncform input { height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); font-size: 15px; -webkit-user-select: text; user-select: text; }
+  .syncbtns { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; }
+  .syncbtns button { height: 46px; font-weight: 700; }
+  #syncSave { background: #1f5f3a; color: #d8ffe6; }
+  .syncline { font-size: 14px; }
+  .syncline.ok { color: var(--green); }
+  .syncline.err { color: var(--amber); }
+  .inforow button { height: 48px; padding: 0 4px; font-size: 14px; font-weight: 700; background: #23384d; color: #cfe9ff;
+                    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .inforow #openSync.on { background: #17402a; color: #b8ffd5; }
+  .inforow #openSync.err { background: #3a2a10; color: var(--amber); }
   .updbanner { display: grid; grid-template-columns: 1fr 52px; gap: 8px; }
   .updbanner button { min-height: 50px; font-size: 16px; font-weight: 800; background: #17402a; color: #b8ffd5; }
   .updbanner #updClose { background: var(--panel2); color: var(--dim); font-size: 22px; }
@@ -204,7 +216,7 @@
   .sheet { position: fixed; inset: 0; z-index: 50; background: var(--bg); display: flex; flex-direction: column;
            padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
   .sheet-head { display: grid; grid-template-columns: 1fr 84px; gap: 8px; padding: 10px; border-bottom: 1px solid var(--line); }
-  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
   .seg button { height: 48px; font-size: 16px; font-weight: 700; color: var(--dim); }
   .seg button.on { background: #e8eef5; color: #0b0f14; }
   .sheet-close { height: 48px; font-size: 16px; font-weight: 800; background: #e8eef5; color: #0b0f14; }
@@ -260,7 +272,8 @@
     .result .rfoot { flex: none; }
     #updBanner { display: none; }
     #openLog.new { background: #17402a; color: #b8ffd5; box-shadow: 0 0 0 2px var(--green) inset; }
-    #openLog.new::after { content: ' · 新'; }
+    #openLog.new::after { content: '· 新'; }
+    #openLog.new .appver { display: none; }
     .player { grid-area: player; }
     .keypad { grid-template-columns: repeat(13, 1fr); gap: 6px; }
     .kbtn { height: 60px; font-size: 28px; }
@@ -400,7 +413,8 @@
 
     <section class="inforow">
       <button id="openIntro">功能介绍</button>
-      <button id="openLog">更新日志 · <span class="appver"></span></button>
+      <button id="openLog">更新日志 <span class="appver"></span></button>
+      <button id="openSync">Notion 同步</button>
     </section>
   </aside>
 
@@ -464,6 +478,7 @@
     <div class="seg">
       <button id="tabIntro">功能介绍</button>
       <button id="tabLog">更新日志</button>
+      <button id="tabSync">同步</button>
     </div>
     <button id="sheetClose" class="sheet-close">关闭</button>
   </div>
@@ -478,6 +493,7 @@
         <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
         <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
         <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
+        <li><b>永久保存战绩</b>：点「Notion 同步」连接你的 Notion 数据库，之后每结算一局自动写一行，换手机、清浏览器都不丢。</li>
         <li><b>其他玩家的牌</b>只需计数：用顶部 2–6 / 7–9 / 10–A 三个键。</li>
         <li>点错了随时「撤销」，可以一直往回撤，结算也能撤回。游戏洗牌或换桌时，连点两下「洗牌/换桌」清零计数（战绩保留）；误点了马上点提示条上的「恢复」。</li>
       </ol>
@@ -527,12 +543,39 @@
       <p class="ver">当前版本 <span class="appver"></span></p>
     </div>
     <div id="paneLog" class="hidden"></div>
+    <div id="paneSync" class="hidden">
+      <h3>战绩同步到 Notion</h3>
+      <p>连接后每结算一局，自动在你的 Notion 数据库里加一行（时间、输赢、盈亏、本金、真数、策略、牌面明细）。撤销那一局，那一行也会删掉。没网时先排队，联网后自动补上。手机和电脑各连一次，就都写进同一个数据库。</p>
+      <ol>
+        <li>打开 notion.so/profile/integrations →「新建集成」，类型选「内部」，起个名字（比如 Math），复制「内部集成密钥」（ntn_ 开头）。</li>
+        <li>打开 Notion 里的「21点战绩」数据库 → 右上角「…」→「连接」→ 选刚建的集成。</li>
+        <li>把密钥和数据库链接填在下面，点「保存并连接」。</li>
+      </ol>
+      <div class="syncform">
+        <label>Notion 密钥<input id="syncToken" type="password" autocomplete="off" spellcheck="false"></label>
+        <label>数据库链接<input id="syncDb" autocomplete="off" spellcheck="false" placeholder="https://www.notion.so/…"></label>
+        <label>设备名（可不填）<input id="syncDev" autocomplete="off" spellcheck="false" placeholder="自动识别，如 iPhone"></label>
+      </div>
+      <div class="syncbtns">
+        <button id="syncSave">保存并连接</button>
+        <button id="syncNow">立即同步</button>
+        <button id="syncDisconnect">断开</button>
+      </div>
+      <p id="syncStatus" class="syncline"></p>
+      <p class="ver">密钥只存在这台设备的浏览器里，同步时经本站转发给 Notion，不会保存在服务器上。「清空战绩」只清本机，Notion 里的记录保留。</p>
+    </div>
   </div>
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.3.0';
+var APP_VERSION = '2.4.0';
 var CHANGELOG = [
+  { v: '2.4.0', date: '2026-12-13', items: [
+    ['新增', '战绩同步到 Notion：每结算一局自动在你的 Notion 数据库加一行（时间、输赢、盈亏、本金、手数、真数、策略、牌面明细、设备）'],
+    ['新增', '撤销一局时 Notion 里那一行一起删掉；没网时排队，联网后自动补上；「清空战绩」只清本机，Notion 保留'],
+    ['新增', '设置区「Notion 同步」按钮显示同步状态，点开填密钥和数据库链接'],
+    ['变更', '「更新日志」按钮去掉中间的点，三个按钮一行放下']
+  ] },
   { v: '2.3.0', date: '2026-12-13', items: [
     ['新增', '先录完庄家、回头补自己的牌也不会串局：庄家停牌后，你还有没打完的手（不到两张，或建议要牌/加倍）时，再点的牌补进本局'],
     ['新增', '庄家停牌后点牌时提示条带改正按钮：「改为下一局」/「补到本局」，一点就换过来']
@@ -1059,7 +1102,10 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function cleanHist(h) {
     return (Array.isArray(h) ? h : []).filter(function (x) { return x && isNum(x.net); }).map(function (x) {
       return { net: x.net, o: x.o === 'W' || x.o === 'L' || x.o === 'P' ? x.o : x.net > 0 ? 'W' : x.net < 0 ? 'L' : 'P',
-               stake: isNum(x.stake) ? x.stake : null, tc: isNum(x.tc) ? x.tc : null, bs: typeof x.bs === 'string' ? x.bs : null };
+               stake: isNum(x.stake) ? x.stake : null, tc: isNum(x.tc) ? x.tc : null, bs: typeof x.bs === 'string' ? x.bs : null,
+               id: typeof x.id === 'string' && x.id ? x.id : newId(), t: typeof x.t === 'string' ? x.t : null,
+               hands: isNum(x.hands) ? x.hands : null, cum: isNum(x.cum) ? x.cum : null,
+               d: typeof x.d === 'string' ? x.d : '', pid: typeof x.pid === 'string' && x.pid ? x.pid : null };
     });
   }
   function pos(x, d) { return isNum(x) && x > 0 ? x : d; }
@@ -1089,10 +1135,42 @@ if (typeof module !== 'undefined') module.exports = BJ;
   }
   var S = load();
   var R = S.round;
-  function save() { S.round = R; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  // Notion 同步设置单独存（「清空全部」不删）：令牌、数据库、设备名、待删页面、清空战绩时还没同步的局
+  var NKEY = 'bj-helper-notion';
+  function loadN() {
+    var n = readJSON(NKEY) || {};
+    var str = function (x) { return typeof x === 'string' ? x : ''; };
+    return { token: str(n.token), db: str(n.db), dev: str(n.dev),
+             del: (Array.isArray(n.del) ? n.del : []).filter(function (x) { return typeof x === 'string'; }),
+             out: (Array.isArray(n.out) ? n.out : []).filter(function (x) { return x && typeof x.id === 'string'; }) };
+  }
+  var N = loadN();
+  function saveN() { try { localStorage.setItem(NKEY, JSON.stringify(N)); } catch (e) {} }
+  var SYNC_URL = 'api/notion';
+  var sync = { busy: false, timer: null, err: '', wait: 0, title: '' };
+  function save() { S.round = R; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} kickSync(); }
   if (!R.bet) { var oldStake = R.stake; lockBet(); if (oldStake != null) R.stake = oldStake; }
 
   function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  // 带时区的本地时间，Notion 里显示的就是你打牌时的钟点
+  function isoLocal(d) {
+    var p = function (x) { return (x < 10 ? '0' : '') + x; }, o = -d.getTimezoneOffset(), a = Math.abs(o);
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) +
+           (o >= 0 ? '+' : '-') + p(Math.floor(a / 60)) + ':' + p(a % 60);
+  }
+  // 一局的文字记录：庄 6 10 K = 26 爆 · 我 10 10 赢 +50M
+  function roundDetail(res) {
+    var d = res.dealer, out = ['庄 ' + [upLabel()].concat(R.dealer).join(' ') + ' = ' + (d.bj ? 'BJ' : d.total + (d.bust ? ' 爆' : ''))];
+    var multi = R.hands.filter(function (h) { return h.cards.length; }).length > 1;
+    R.hands.forEach(function (h, i) {
+      var r = res.hands[i];
+      if (!r) return;
+      out.push('我' + (multi ? i + 1 : '') + ' ' + h.cards.join(' ') + (h.dbl ? ' 加倍' : '') + ' ' + (O_TEXT[r.o] || r.o) + ' ' + money(r.net));
+    });
+    if (R.ins) out.push('保险 ' + money(res.insNet || 0));
+    return out.join(' · ');
+  }
   // 每一步：计数增量 d、张数增量 n、分类增量 c、动作前的本局快照 s、是否写入了战绩 h
   function record(d, n, c, h, snap) { S.log.push({ d: d, n: n, c: c || [0, 0, 0], s: snap || clone(R), h: h ? 1 : 0 }); }
   function totals() {
@@ -1118,7 +1196,11 @@ if (typeof module !== 'undefined') module.exports = BJ;
   // 上一局结束、开新局（不写日志，由调用方记一条）；返回是否记入了战绩
   function rollover() {
     var res = BJ.settle(R), rec = res.ready && R.stake > 0;
-    if (rec) S.hist.push({ net: res.net, o: res.net > 0 ? 'W' : res.net < 0 ? 'L' : 'P', stake: R.stake, tc: tcNow(), bs: S.betStrat });
+    if (rec) {
+      S.hist.push({ net: res.net, o: res.net > 0 ? 'W' : res.net < 0 ? 'L' : 'P', stake: R.stake, tc: tcNow(), bs: S.betStrat,
+                    id: newId(), t: isoLocal(new Date()), hands: res.hands.filter(Boolean).length, cum: null, d: roundDetail(res), pid: null });
+      S.hist[S.hist.length - 1].cum = sessionNet();
+    }
     R = newRound(); lockBet();
     return rec ? res : null;
   }
@@ -1253,7 +1335,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     var e = S.log.pop();
     if (!e) return;
     R = e.s;
-    if (e.h && S.hist.length) S.hist.pop();
+    if (e.h && S.hist.length) { var gone = S.hist.pop(); if (gone.pid) { N.del.push(gone.pid); saveN(); } }
     S.progFrom = Math.min(S.progFrom, S.hist.length);
   }
   // 点完按钮马上移走焦点：电脑上按空格/回车不会把刚点的按钮再触发一次
@@ -1518,6 +1600,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
       ? '战绩 <b>' + S.hist.length + '</b> 局 · 胜 ' + w + ' 负 ' + l + ' 平 ' + p +
         ' · 累计 <b class="' + (net > 0 ? 'o-win' : net < 0 ? 'o-lose' : '') + '">' + money(net) + '</b> · 本金 <b>' + BJ.fmtMoney(S.bank0 + net) + '</b>'
       : '还没有战绩 · 本金 <b>' + BJ.fmtMoney(S.bank0) + '</b>';
+    renderSync();
     var sb = $('settleBtn');
     sb.disabled = roundEmpty();
     sb.classList.toggle('pending', !res.ready);
@@ -1605,10 +1688,116 @@ if (typeof module !== 'undefined') module.exports = BJ;
     if (stash) toast('已洗牌，计数清零', '恢复', restoreShoe);
   });
   twoTap('resetStats', '清空战绩', '再点一次清空', function () {
+    if (syncOn()) { S.hist.forEach(function (h) { if (!h.pid) N.out.push(payload(h)); }); saveN(); }
     S.hist = []; S.progFrom = 0; S.log.forEach(function (e) { e.h = 0; });
     if (S.stash) S.stash.log.forEach(function (e) { e.h = 0; });
     relockIfEmpty();
   });
+
+
+  // ---------- Notion 同步 ----------
+  // 每结算一局写一行；撤销那局就把那一行删掉（移到 Notion 垃圾箱）。离线时排队，联网后补上。
+  function syncOn() { return !!(N.token && N.db); }
+  function stratShort(id) { return BJ.betStrat(id).name.split('（')[0]; }
+  function deviceName() {
+    if (N.dev) return N.dev;
+    var u = navigator.userAgent || '';
+    return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Mac/.test(u) ? 'Mac' : /Win/.test(u) ? 'Windows' : '电脑';
+  }
+  function payload(h) {
+    return { id: h.id, title: ({ W: '赢', L: '输', P: '平' })[h.o] + ' ' + money(h.net), t: h.t, o: h.o, net: h.net, stake: h.stake,
+             hands: h.hands, tc: h.tc == null ? null : Math.round(h.tc * 10) / 10, cum: h.cum, strat: h.bs ? stratShort(h.bs) : '',
+             detail: h.d || '', device: deviceName() };
+  }
+  function pendingSync() {
+    return S.hist.filter(function (h) { return !h.pid; }).map(payload).concat(N.out);
+  }
+  function syncCount() { return S.hist.filter(function (h) { return h.pid; }).length; }
+  function kickSync(delay) {
+    if (!syncOn() || sync.busy) return;
+    if (!pendingSync().length && !N.del.length) return;
+    clearTimeout(sync.timer);
+    sync.timer = setTimeout(runSync, delay == null ? 1200 : delay);
+  }
+  function post(body) {
+    return fetch(SYNC_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.message || 'HTTP ' + r.status); return j; }); });
+  }
+  function runSync() {
+    if (!syncOn() || sync.busy) return;
+    var add = pendingSync().slice(0, 10), del = N.del.slice(0, 20);
+    if (!add.length && !del.length) return;
+    sync.busy = true; renderSync();
+    post({ token: N.token, db: N.db, add: add, remove: del }).then(function (j) {
+      var added = j.added || {}, removed = j.removed || [];
+      Object.keys(added).forEach(function (id) {
+        var h = S.hist.filter(function (x) { return x.id === id; })[0];
+        if (h) h.pid = added[id];
+        else {
+          var k = N.out.map(function (x) { return x.id; }).indexOf(id);
+          if (k >= 0) N.out.splice(k, 1);
+          else N.del.push(added[id]);          // 发送途中被撤销了：删掉刚写进去的那一行
+        }
+      });
+      N.del = N.del.filter(function (x) { return removed.indexOf(x) < 0; });
+      var errs = j.errors || [];
+      sync.err = errs.length ? errs[0].message || ('Notion 返回 ' + errs[0].status) : '';
+      sync.wait = errs.length ? Math.min((sync.wait || 15000) * 2, 600000) : 0;
+    }, function (e) {
+      sync.err = navigator.onLine === false ? '没有网络，联网后自动补上' : (e && e.message) || '同步失败';
+      sync.wait = Math.min((sync.wait || 15000) * 2, 600000);
+    }).then(function () {
+      sync.busy = false; saveN();
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {}
+      renderSync();
+      if (pendingSync().length || N.del.length) kickSync(sync.err ? sync.wait : 400);
+    });
+  }
+  function syncLabel() {
+    if (!syncOn()) return '';
+    var n = pendingSync().length + N.del.length;
+    if (sync.busy) return 'Notion 同步中…';
+    if (sync.err) return 'Notion 未同步 ' + n;
+    return n ? 'Notion 待同步 ' + n : 'Notion 已同步';
+  }
+  function renderSync() {
+    var el = $('openSync');
+    el.textContent = syncLabel() || 'Notion 同步';
+    el.classList.toggle('on', syncOn() && !sync.err);
+    el.classList.toggle('err', !!sync.err);
+    var st = $('syncStatus');
+    if (!st) return;
+    if (!syncOn()) { st.textContent = '还没连接。'; st.className = 'syncline'; }
+    else {
+      st.textContent = (sync.title ? '已连接「' + sync.title + '」· ' : '已连接 · ') + '本机已同步 ' + syncCount() + ' 局 · 待同步 ' + pendingSync().length +
+                       (N.del.length ? ' · 待删除 ' + N.del.length : '') + (sync.err ? ' · ' + sync.err : '');
+      st.className = 'syncline' + (sync.err ? ' err' : ' ok');
+    }
+    $('syncDisconnect').disabled = !syncOn();
+    $('syncNow').disabled = !syncOn() || sync.busy;
+  }
+  function syncSave() {
+    var token = $('syncToken').value.trim(), db = $('syncDb').value.trim(), dev = $('syncDev').value.trim();
+    var st = $('syncStatus');
+    if (!token || !db) { st.textContent = '令牌和数据库链接都要填。'; st.className = 'syncline err'; return; }
+    st.textContent = '正在连接…'; st.className = 'syncline';
+    post({ token: token, db: db, test: true }).then(function (j) {
+      if (!j.ok) throw new Error(j.status === 404 ? '找不到数据库：在 Notion 数据库右上角「…」→「连接」里加上你的集成' : j.status === 401 ? '令牌不对' : j.message);
+      N.token = token; N.db = db; N.dev = dev; saveN();
+      sync.title = j.title; sync.err = ''; sync.wait = 0;
+      $('syncToken').value = ''; renderSync(); kickSync(0);
+    }).catch(function (e) { st.textContent = '连接失败：' + ((e && e.message) || e); st.className = 'syncline err'; });
+  }
+  $('syncSave').addEventListener('click', syncSave);
+  $('syncNow').addEventListener('click', function () { sync.err = ''; sync.wait = 0; clearTimeout(sync.timer); runSync(); renderSync(); });
+  $('syncDisconnect').addEventListener('click', function () {
+    N.token = ''; N.db = ''; saveN(); sync.err = ''; sync.title = ''; clearTimeout(sync.timer);
+    $('syncDb').value = ''; renderSync(); render();
+  });
+  window.addEventListener('online', function () { sync.wait = 0; kickSync(0); });
+  $('syncDev').value = N.dev;
+  $('syncDb').value = N.db;
+  $('syncToken').placeholder = N.token ? '已保存（重新填写可替换）' : 'ntn_ 开头的内部集成令牌';
 
   // ---------- 版本 / 功能介绍 / 更新日志 ----------
   Array.prototype.forEach.call(document.querySelectorAll('.appver'), function (el) { el.textContent = 'v' + APP_VERSION; });
@@ -1626,8 +1815,11 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function showTab(tab) {
     $('tabIntro').classList.toggle('on', tab === 'intro');
     $('tabLog').classList.toggle('on', tab === 'log');
+    $('tabSync').classList.toggle('on', tab === 'sync');
     $('paneIntro').classList.toggle('hidden', tab !== 'intro');
     $('paneLog').classList.toggle('hidden', tab !== 'log');
+    $('paneSync').classList.toggle('hidden', tab !== 'sync');
+    if (tab === 'sync') renderSync();
   }
   function openSheet(tab) { showTab(tab); $('sheet').classList.remove('hidden'); $('sheet').querySelector('.sheet-body').scrollTop = 0; markSeen(); }
   function closeSheet() { $('sheet').classList.add('hidden'); }
@@ -1635,6 +1827,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
   $('openLog').addEventListener('click', function () { openSheet('log'); });
   $('tabIntro').addEventListener('click', function () { showTab('intro'); });
   $('tabLog').addEventListener('click', function () { showTab('log'); });
+  $('tabSync').addEventListener('click', function () { showTab('sync'); });
+  $('openSync').addEventListener('click', function () { openSheet('sync'); });
   $('sheetClose').addEventListener('click', closeSheet);
   $('updOpen').addEventListener('click', function () { openSheet('log'); });
   $('updClose').addEventListener('click', markSeen);
@@ -1683,6 +1877,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
   document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
 
   render();
+  kickSync(0);
 })();
 </script>
 </body>
