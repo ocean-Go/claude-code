@@ -52,8 +52,10 @@ function check(name, got, want) {
   check('版本号按钮', await txt('#openLog'), `更新日志 · v${ver}`);
 
   const key = f => page.locator(`#keypad [data-face="${f}"]`).click();
-  const up = u => page.locator(`#upPad [data-up="${u}"]`).click();
+  // 庄家区是同一排 A–K 键：第一张是明牌，之后是底牌、补牌
   const dlr = f => page.locator(`#dlrPad [data-face="${f}"]`).click();
+  const up = u => dlr(u === 11 ? 'A' : String(u));
+  const dChips = () => page.$$eval('#dealerLine .chip', els => els.map(e => e.textContent + (e.classList.contains('up') ? '*' : '')));
   const stats = async () => [await txt('#rc'), await txt('#dealt'), await txt('#decks'), await txt('#tc')];
   const handTexts = () => page.$$eval('#hands .hbox .ht', els => els.map(e => e.textContent));
 
@@ -72,9 +74,11 @@ function check(name, got, want) {
   check('撤销按钮变灰', await disabled('#undo'), true);
 
   // ---------- 一局：庄家 10，我 10+6 → 要牌，补 5 → 21；庄家底牌 7 → 17 停 ----------
+  check('庄家键 A 到 K 共 13 个', await page.$$eval('#dlrPad button', bs => bs.map(b => b.textContent).join(' ')), 'A 2 3 4 5 6 7 8 9 10 J Q K');
+  check('庄家提示：下一张明牌', await txt('#dNext'), '下一张：明牌');
   await up(10);
-  check('庄家明牌显示', await txt('#upInfo'), '10');
-  check('庄家明牌选中', await page.locator('#upPad [data-up="10"].sel').count(), 1);
+  check('第一张是明牌', await dChips(), ['10*']);
+  check('庄家提示：下一张底牌', await txt('#dNext'), '下一张：底牌');
   check('选明牌后提示点牌', await txt('#act'), '点你的两张牌');
   await key('10'); await key('6');
   check('16 对 10 真数<0 要牌', await txt('#act'), '要牌');
@@ -86,8 +90,10 @@ function check(name, got, want) {
   check('21 点停牌', await txt('#act'), '停牌');
   check('三张牌不能加倍', await disabled('#dblBtn'), true);
   await dlr('7');
-  check('庄家两张牌', await page.$$eval('#dealerLine .chip', els => els.map(e => e.textContent)), ['10', '7']);
+  check('第二张是底牌', await dChips(), ['10*', '7']);
   check('庄家点数', await txt('#dealerLine .dtotal'), '= 17 停');
+  check('庄家停牌提示', await txt('#dNext'), '庄家已停');
+  check('庄家停牌后键锁定', await page.$$eval('#dlrPad button', bs => bs.every(b => b.disabled)), true);
   check('庄家行动时建议区', await txt('#act'), '庄家行动中 · 看本局结果');
   check('每手结果', await page.$$eval('#rlines li span', els => els.map(e => e.textContent)), ['第1手 21 vs 庄家 17', '赢 +50M']);
   check('本局合计', await txt('#rnet'), '本局 +50M');
@@ -96,7 +102,7 @@ function check(name, got, want) {
   await shot('ui-result.png');
   await page.click('#settleBtn');
   check('结算后进战绩', (await txt('#session')).startsWith('战绩 1 局 · 胜 1 负 0 平 0 · 累计 +50M · 本金 5.05B'), true);
-  check('结算后清空本局', [await txt('#upInfo'), await handTexts(), await txt('#rnet')], ['', ['点下方牌键'], '']);
+  check('结算后清空本局', [await dChips(), await txt('#dNext'), await handTexts(), await txt('#rnet')], [[], '下一张：明牌', ['点下方牌键'], '']);
   check('结算后计数保留（10 10 6 5 7）', await stats(), ['0', '5', '5.9', '0.0']);
   await page.click('#undo');
   check('撤销结算 → 战绩回退', (await txt('#session')).startsWith('还没有战绩'), true);
@@ -119,7 +125,10 @@ function check(name, got, want) {
   await key('K');
   check('第 2 手 18 停', await txt('#act'), '停牌');
   check('三手上限前可多开', await disabled('#addHandBtn'), false);
-  await dlr('10'); await dlr('10');
+  await dlr('10');
+  check('庄家提示：下一张补牌', await txt('#dNext'), '下一张：补牌');
+  await dlr('Q');
+  check('庄家 J/Q/K 照原样显示', await dChips(), ['6*', '10', 'Q']);
   check('庄家爆牌', await txt('#dealerLine .dtotal'), '= 26 爆');
   check('分牌加倍结果', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['赢 +100M', '赢 +50M']);
   check('合计', await txt('#rnet'), '本局 +150M');
@@ -142,12 +151,13 @@ function check(name, got, want) {
   // ---------- 保险 ----------
   check('明牌不是 A 不能买保险', await disabled('#insBtn'), true);
   await up(11);
+  check('明牌 A', await dChips(), ['A*']);
   check('明牌 A 可买保险', await disabled('#insBtn'), false);
   check('真数 < +3 不买', await txt('#ins'), '不买保险（真数 < +3）');
   await key('10'); await key('9');
   await page.click('#insBtn');
   check('已买保险', (await txt('#insBtn')).startsWith('已买保险'), true);
-  await dlr('10');
+  await dlr('K');
   check('庄家 BJ', await txt('#dealerLine .dtotal'), '= Blackjack');
   check('保险赔 2:1 抵消主注', await page.$$eval('#rlines li span:last-child', els => els.map(e => e.textContent)), ['输 −50M', '+50M']);
   check('保险局合计 0', await txt('#rnet'), '本局 0');
@@ -233,8 +243,8 @@ function check(name, got, want) {
   await shot('ui-shoe-alert.png');
   await page.click('#undo');
   check('撤销后报警消失', await page.locator('#shoeAlert.hidden').count(), 1);
-  await up(2); await up(10);
-  check('改选庄家明牌分类正确', (await txt('#shoeStat')).startsWith('已见 小牌 120/120 · 中牌 0/72 · 大牌 1/120'), true);
+  await up(2); await page.click('#undo'); await up(10);
+  check('明牌点错撤销重点，分类正确', (await txt('#shoeStat')).startsWith('已见 小牌 120/120 · 中牌 0/72 · 大牌 1/120'), true);
   await page.click('#shuffle'); await page.click('#shuffle');
 
   // ---------- 布局 ----------
@@ -246,8 +256,8 @@ function check(name, got, want) {
   const order = await page.evaluate(() => ['header.counter', '.advice', '.dealer', '.player', '.result', '.strat']
     .map(s => document.querySelector(s).getBoundingClientRect().top));
   check('手机顺序：计数→建议→庄家→我的牌→结果→策略', order.every((t, i) => i === 0 || t > order[i - 1]), true);
-  const halves = await page.$$eval('.dealer .half', els => els.map(e => Math.round(e.getBoundingClientRect().top)));
-  check('庄家明牌和其他牌左右并排', halves.length === 2 && halves[0] === halves[1], true);
+  const rows = await page.$$eval('#dlrPad button', bs => new Set(bs.map(b => Math.round(b.getBoundingClientRect().top))).size);
+  check('手机庄家键两排', rows, 2);
   check('计数器吸顶', await page.evaluate(() => getComputedStyle(document.querySelector('header.counter')).position), 'sticky');
   await page.evaluate(() => scrollTo(0, 0));
   await shot('ui-phone.png');

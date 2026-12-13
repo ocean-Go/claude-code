@@ -8,6 +8,13 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.1.0] - 2026-12-13
+
+### 变更
+- 庄家区改成和我的牌一样的 A 到 K 一排键（含 J Q K），依次点：第一张是明牌，接着是底牌、补牌，右上角提示下一张是什么
+- 庄家停牌（到 17 点或 Blackjack）后庄家键自动锁定，防止多点
+- 快捷键：Shift+牌键 和 Alt+牌键 都是记庄家的下一张牌；明牌点错用撤销
+
 ## [2.0.0] - 2026-12-13
 
 主版本升级：操作方式变了（去掉了「庄家/其他牌」模式切换），本地数据换成新格式。旧版本的计数和金额设置会自动带过来。
@@ -57,7 +64,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...claude/confident-rubin-wrqqww
+[2.1.0]: https://github.com/ocean-Go/claude-code/compare/2f1258a...claude/confident-rubin-wrqqww
+[2.0.0]: https://github.com/ocean-Go/claude-code/compare/ee12cec...d533045
 [1.3.0]: https://github.com/ocean-Go/claude-code/compare/65e1d97...ee12cec
 [1.2.0]: https://github.com/ocean-Go/claude-code/commit/65e1d97
 [1.1.0]: https://github.com/ocean-Go/claude-code/commit/dd059ca
