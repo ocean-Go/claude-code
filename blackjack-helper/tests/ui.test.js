@@ -182,8 +182,10 @@ function check(name, got, want) {
   await page.click('#settle2');
 
   // ---------- 下注策略 ----------
-  check('默认原定档位', await page.inputValue('#betStrat'), 'tiers');
-  check('档位表', await page.$$eval('#ramp span', els => els.length), 5);
+  check('默认 1–12 梯度', await page.inputValue('#betStrat'), 'ramp');
+  check('下拉第一个是 1–12 梯度', await page.$eval('#betStrat option', o => o.value), 'ramp');
+  await page.selectOption('#betStrat', 'tiers');
+  check('原定档位表', await page.$$eval('#ramp span', els => els.length), 5);
   await page.selectOption('#betStrat', 'ramp');
   check('1–12 梯度说明', (await txt('#stratNote')).includes('最高 12 单位'), true);
   check('1–12 梯度 6 档', await page.$$eval('#ramp span', els => els.length), 6);
@@ -196,6 +198,7 @@ function check(name, got, want) {
     ['+2.5', '本局观望 · 不下注', '下一局 100M']);
   await page.selectOption('#betStrat', 'kelly');
   check('半凯利说明', (await txt('#stratNote')).includes('半凯利'), true);
+  check('半凯利 本金 100 单位 提醒', (await txt('#stratNote')).includes('本金只有约'), true);
   await page.selectOption('#betStrat', 'martingale');
   check('加码法风险提示', (await txt('#stratNote')).includes('加码法不改变庄家优势'), true);
   check('马丁：从选它之后才开始算 → 1 单位', await txt('#bet1'), '下注 50M');
@@ -432,7 +435,7 @@ function check(name, got, want) {
   await page.reload();
   check('坏数据：页面正常', [await visible('#fatal'), await stats(), (await txt('#session')).startsWith('还没有战绩')],
     [false, ['+1', '1', '6.0', '+0.2'], true]);
-  check('坏数据：设置回默认', [await page.inputValue('#unitInput'), await page.inputValue('#betStrat')], ['50M', 'tiers']);
+  check('坏数据：设置回默认', [await page.inputValue('#unitInput'), await page.inputValue('#betStrat')], ['50M', 'ramp']);
   await key('10');
   check('坏数据：能继续用', await handTexts(), ['硬 10']);
   await page.evaluate(() => {

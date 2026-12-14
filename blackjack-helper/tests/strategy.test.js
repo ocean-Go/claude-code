@@ -313,9 +313,12 @@ check('保险 明牌不是A 不算', st(10, ['7'], [H(['10', '9'])], { ins: true
 check('优势 真数0', BJ.edgeAt(0), -0.4);
 check('优势 真数+2', BJ.edgeAt(2), 0.6);
 check('策略列表 id 唯一', new Set(BJ.BET_STRATS.map(x => x.id)).size, BJ.BET_STRATS.length);
-check('策略 未知id 回到默认', BJ.betStrat('nope').id, 'tiers');
+check('策略 未知id 回到默认', BJ.betStrat('nope').id, 'ramp');
 const plan = (id, tc, o) => BJ.betPlan(id, Object.assign({ tc: tc, unit: 5e7, cap: 1e9, bankroll: 5e9, outcomes: [] }, o || {}));
 const pu = p => [p.hMin, p.hMax, p.uMin, p.uMax, p.sit, p.leave];
+check('半凯利 本金 100 单位 提醒', [plan('kelly', 3).bankUnits, !!plan('kelly', 3).warn], [100, true]);
+check('半凯利 本金 1000 单位 不提醒', plan('kelly', 3, { bankroll: 5e10 }).warn, undefined);
+check('其他策略 没有本金提醒', plan('ramp', 3).warn, undefined);
 check('原定档位 +2 = 1手×1.5', pu(plan('tiers', 2)), [1, 1, 1.5, 1.5, false, false]);
 check('原定档位 每档都只开 1 手', BJ.TIERS.every(t => t.hMin === 1 && t.hMax === 1), true);
 check('原定档位 -1 建议换桌', plan('tiers', -1).leave, true);

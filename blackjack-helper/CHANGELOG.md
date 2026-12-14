@@ -8,6 +8,14 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [3.1.0] - 2026-12-14
+
+### 变更
+- 默认下注策略改为 Hi-Lo 1–12 梯度（下拉列表第一个）；已经选过策略的不受影响
+
+### 新增
+- 半凯利本金提醒：本金不到约 1000 个单位时，在策略说明下显示警告（这时半凯利大多只下最低注，接近平注）
+
 ## [3.0.0] - 2026-12-14
 
 ### 变更
@@ -142,7 +150,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[3.0.0]: https://github.com/ocean-Go/claude-code/compare/b2deb71...claude/confident-rubin-wrqqww
+[3.1.0]: https://github.com/ocean-Go/claude-code/compare/c635e81...claude/confident-rubin-wrqqww
+[3.0.0]: https://github.com/ocean-Go/claude-code/compare/b2deb71...c635e81
 [2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...b2deb71
 [2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...d058671
 [2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...ea7e030

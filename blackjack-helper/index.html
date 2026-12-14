@@ -603,10 +603,10 @@
       <h3>下注策略</h3>
       <p>能让你长期占优势的只有<b>结合算牌</b>的下注法：在真数高、你有优势时多下，没优势时少下或不下。</p>
       <ul>
+        <li><b>Hi-Lo 1–12 梯度</b>（默认）：≤+1 1单位，+2 2，+3 4，+4 6，+5 8，≥+6 12。职业算牌的标准下注梯度。</li>
         <li><b>原定档位（单手）</b>：真数 ≤+1 1单位；+2 1.5；+3 3；+4 4；≥+5 6–8。</li>
-        <li><b>Hi-Lo 1–12 梯度</b>：≤+1 1单位，+2 2，+3 4，+4 6，+5 8，≥+6 12。职业算牌的标准下注梯度。</li>
         <li><b>跳入跳出（Wonging）</b>：真数 &lt; +1 不下注只看，≥ +1 按 1–12 梯度。只在有优势时下注，收益率最高。</li>
-        <li><b>半凯利</b>：按「优势 × 本金 ÷ 方差」算最优注额，再减半。本金越多、优势越大，下得越多。<b>本金要有最低注的 1000 倍左右才会加注</b>；只有 100 倍时几乎永远是最低注，等于平注，长期是输的。</li>
+        <li><b>半凯利</b>：按「优势 × 本金 ÷ 方差」算最优注额，再减半。本金越多、优势越大，下得越多。<b>本金要有最低注的 1000 倍左右才会加注</b>；只有 100 倍时几乎永远是最低注，等于平注，长期是输的。本金不够时策略说明下会显示提醒。</li>
         <li><b>平注</b>：每局 1 单位，作对照。</li>
       </ul>
       <p>另外收录了最有名的<b>加码法</b>：马丁格尔、帕罗利、1-3-2-6、达朗贝尔、斐波那契、奥斯卡磨。它们按上一局输赢调整注额，<b>不改变庄家优势</b>，只改变输赢的分布（比如马丁格尔常赢小钱、偶尔大亏）。结算后自动按战绩算下一注。</p>
@@ -722,8 +722,12 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '3.0.0';
+var APP_VERSION = '3.1.0';
 var CHANGELOG = [
+  { v: '3.1.0', date: '2026-12-14', items: [
+    ['变更', '默认下注策略改为 Hi-Lo 1–12 梯度（下拉列表第一个）；已经选过策略的不受影响'],
+    ['新增', '半凯利本金提醒：本金不到约 1000 个单位时，在策略说明下显示警告（这时半凯利大多只下最低注，接近平注）']
+  ] },
   { v: '3.0.0', date: '2026-12-14', items: [
     ['变更', '规则改为每局只打 1 手、只能分一次牌（最多 2 手）：去掉「多开一手」按钮和 M 快捷键'],
     ['变更', '原定档位改为单手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8；下注建议直接显示金额'],
@@ -1091,14 +1095,14 @@ var BJ = (function () {
   ];
   function rampIndex(tc) { var k = Math.floor(tc + 1e-9); return k <= 1 ? 0 : k >= 6 ? 5 : k - 1; }
   var BET_STRATS = [
-    { id: 'tiers', kind: 'count', name: '原定档位（单手）',
-      desc: '你最初定的加注档位，改成每局只打 1 手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8。模拟下优势只有 1–12 梯度的一半左右，想多赚就换梯度或跳入跳出。' },
     { id: 'ramp', kind: 'count', name: 'Hi-Lo 1–12 梯度',
-      desc: '职业算牌标准做法：只开 1 手，真数每升 1 档加注，最高 12 单位。在负真数时最低注坐着打。' },
+      desc: '默认。职业算牌标准做法：真数每升 1 档加注，最高 12 单位。在负真数时最低注坐着打。' },
     { id: 'wong', kind: 'count', name: '跳入跳出（Wonging）',
       desc: '真数 < +1 不下注、只看牌计数；≥ +1 才按 1–12 梯度下注。只玩有优势的局，单位时间收益最高。能跳过牌局时用。' },
     { id: 'kelly', kind: 'count', name: '半凯利（按优势×本金）',
       desc: '按当前优势和本金算出使本金长期增长最快的注额（凯利公式），只下一半降低波动。数学上最优的下注法。' },
+    { id: 'tiers', kind: 'count', name: '原定档位（单手）',
+      desc: '你最初定的加注档位，改成每局只打 1 手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8。模拟下优势只有 1–12 梯度的一半左右，想多赚就换梯度或跳入跳出。' },
     { id: 'flat', kind: 'flat', name: '平注（对照）',
       desc: '每局固定 1 单位，只靠打法。用来和其他策略对比。' },
     { id: 'martingale', kind: 'prog', name: '马丁格尔（输了翻倍）',
@@ -1116,7 +1120,7 @@ var BJ = (function () {
   ];
   function betStrat(id) {
     for (var i = 0; i < BET_STRATS.length; i++) if (BET_STRATS[i].id === id) return BET_STRATS[i];
-    return BET_STRATS[0];
+    return BET_STRATS[0]; // 第一个是默认：1–12 梯度
   }
   // 回放历史输赢（W/L/P），算出加码法下一局的单位数
   function progUnits(id, outcomes, maxU) {
@@ -1183,6 +1187,9 @@ var BJ = (function () {
       var full = e > 0 ? bank * e / 1.32 : 0, half = full / 2;
       var u = Math.floor(half / unit * 2) / 2;
       P.uMin = P.uMax = Math.max(1, u);
+      P.bankUnits = Math.floor(bank / unit);
+      // 本金少于约 1000 单位时，半凯利几乎总是最低注（等于平注，长期亏）
+      if (P.bankUnits < 1000) P.warn = '本金只有约 ' + P.bankUnits + ' 个单位：半凯利要约 1000 个单位才会正常加注，现在大多只下最低注，接近平注（长期是亏的）。加大本金、调小 1 单位，或改用 1–12 梯度。';
       P.note = e > 0
         ? edgeTxt + ' · 满凯利 ' + fmtMoney(full) + ' · 半凯利 ' + fmtMoney(half) + (u < 1 ? '（低于 1 单位，按最低注）' : '')
         : edgeTxt + ' · 没有优势，按最低注';
@@ -1253,7 +1260,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
   function fresh(k) {
     k = k || {};
     return { log: [], round: newRound(), hist: k.hist || [], unit: k.unit || 5e7, cap: k.cap || 1e9, bank0: k.bank0 || 5e9,
-             betStrat: k.betStrat || 'tiers', playStrat: k.playStrat || 'dev',
+             betStrat: k.betStrat || 'ramp', playStrat: k.playStrat || 'dev',
              sa1: k.sa1 !== false, progFrom: k.progFrom || 0, stash: null };
   }
   function cat(h, sgn) { return h > 0 ? [sgn, 0, 0] : h === 0 ? [0, sgn, 0] : [0, 0, sgn]; }
@@ -1629,6 +1636,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     $('ruleSA1').checked = S.sa1;
     $('stratNote').innerHTML = esc(st.desc) +
       (st.kind === 'prog' ? '<br><span class="warn">⚠ 加码法不改变庄家优势，长期期望仍为负。</span>' : '') +
+      (P.warn ? '<br><span class="warn">⚠ ' + esc(P.warn) + '</span>' : '') +
       '<br><span class="plan">' + esc(P.note) + '</span>';
     $('ramp').innerHTML = (P.ramp || []).map(function (r) {
       return '<span' + (r.cur ? ' class="cur"' : '') + '>' + esc(r.k) + ' ' + esc(r.v) + '</span>';

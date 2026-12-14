@@ -148,7 +148,7 @@ const server = http.createServer((req, res) => {
 
   const p1 = live()[0].props;
   check('第一局内容', [plain(p1, '局'), plain(p1, '结果'), plain(p1, '盈亏'), plain(p1, '每手本金'), plain(p1, '手数'), plain(p1, '累计盈亏'), plain(p1, '策略'), plain(p1, '设备')],
-    ['赢 +50M', '赢', 5e7, 5e7, 1, 5e7, '原定档位', '电脑']);
+    ['赢 +50M', '赢', 5e7, 5e7, 1, 5e7, 'Hi-Lo 1–12 梯度', '电脑']);
   check('明细', plain(p1, '明细'), '庄 10 7 = 17 · 我 10 9 赢 +50M');
   check('时间带时区', /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d[+-]\d\d:\d\d$/.test(plain(p1, '时间')), true);
 
