@@ -8,6 +8,17 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [3.0.0] - 2026-12-14
+
+### 变更
+- 规则改为每局只打 1 手、只能分一次牌（最多 2 手）：去掉「多开一手」按钮和 M 快捷键
+- 原定档位改为单手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8；下注建议直接显示金额
+- 半凯利说明补充：本金要有最低注约 1000 倍才会加注，只有 100 倍时等于平注
+
+### 新增
+- 偏离打法另加 9 条软 17 停时的补充：8 对 6 ≥+2 加倍；A6 对 2 ≥+1 加倍；A8 对 4 ≥+3、对 5/6 ≥+1 加倍；A9 对 5/6 ≥+5 加倍；99 对 7 ≥+3 分；16 对 A ≥+5 停
+- 功能介绍新增「哪种下注法最好」：各下注法模拟 6000 万局的优势、每 100 局盈亏和破产概率
+
 ## [2.5.2] - 2026-12-14
 
 ### 变更
@@ -131,7 +142,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...claude/confident-rubin-wrqqww
+[3.0.0]: https://github.com/ocean-Go/claude-code/compare/b2deb71...claude/confident-rubin-wrqqww
+[2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...b2deb71
 [2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...d058671
 [2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...ea7e030
 [2.4.1]: https://github.com/ocean-Go/claude-code/compare/8df44ea...c8294f5

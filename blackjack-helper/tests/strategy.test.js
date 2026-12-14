@@ -234,11 +234,11 @@ const bet = tc => { const b = BJ.betAdvice(tc, U); return [b.hands, b.amount, b.
 check('下注 -1', bet(-1), ['1', '50M', true]);
 check('下注 -0.9', bet(-0.9), ['1', '50M', false]);
 check('下注 +1.9', bet(1.9), ['1', '50M', false]);
-check('下注 +2', bet(2), ['2', '75M', false]);
-check('下注 +3', bet(3), ['2–3', '150M', false]);
-check('下注 +4', bet(4.5), ['3', '200M', false]);
-check('下注 +5', bet(5), ['3', '300M–400M', false]);
-check('下注 +9', bet(9), ['3', '300M–400M', false]);
+check('下注 +2', bet(2), ['1', '75M', false]);
+check('下注 +3', bet(3), ['1', '150M', false]);
+check('下注 +4', bet(4.5), ['1', '200M', false]);
+check('下注 +5', bet(5), ['1', '300M–400M', false]);
+check('下注 +9', bet(9), ['1', '300M–400M', false]);
 check('金额 5000万', BJ.fmtMoney(5e7), '50M');
 check('金额 15亿', BJ.fmtMoney(1.5e9), '1.5B');
 check('金额 20亿', BJ.fmtMoney(2e9), '2B');
@@ -251,11 +251,11 @@ check('解析 非法', Number.isNaN(BJ.parseMoney('abc')), true);
 
 // ================= 单手上限 =================
 const capped = (tc, unit, cap) => { const b = BJ.betAdvice(tc, unit, cap); return [b.amount, b.capped, b.totalMax]; };
-check('上限 未触及', capped(5, 5e7, 1e9), ['300M–400M', false, 1.2e9]);
-check('上限 部分封顶', capped(5, 1.5e8, 1e9), ['900M–1B', true, 3e9]);
-check('上限 全部封顶', capped(5, 2e8, 1e9), ['1B', true, 3e9]);
-check('上限 刚好等于', capped(4, 2.5e8, 1e9), ['1B', false, 3e9]);
-check('上限 省略=不封顶', capped(5, 2e8), ['1.2B–1.6B', false, 4.8e9]);
+check('上限 未触及', capped(5, 5e7, 1e9), ['300M–400M', false, 4e8]);
+check('上限 部分封顶', capped(5, 1.5e8, 1e9), ['900M–1B', true, 1e9]);
+check('上限 全部封顶', capped(5, 2e8, 1e9), ['1B', true, 1e9]);
+check('上限 刚好等于', capped(4, 2.5e8, 1e9), ['1B', false, 1e9]);
+check('上限 省略=不封顶', capped(5, 2e8), ['1.2B–1.6B', false, 1.6e9]);
 
 // ================= 整靴检测 =================
 const shoe = (l, m, h) => { const r = BJ.shoeCheck(l, m, h); return [r.over, r.z, r.suspect]; };
@@ -316,7 +316,8 @@ check('策略列表 id 唯一', new Set(BJ.BET_STRATS.map(x => x.id)).size, BJ.B
 check('策略 未知id 回到默认', BJ.betStrat('nope').id, 'tiers');
 const plan = (id, tc, o) => BJ.betPlan(id, Object.assign({ tc: tc, unit: 5e7, cap: 1e9, bankroll: 5e9, outcomes: [] }, o || {}));
 const pu = p => [p.hMin, p.hMax, p.uMin, p.uMax, p.sit, p.leave];
-check('原定档位 +2 = 2手×1.5', pu(plan('tiers', 2)), [2, 2, 1.5, 1.5, false, false]);
+check('原定档位 +2 = 1手×1.5', pu(plan('tiers', 2)), [1, 1, 1.5, 1.5, false, false]);
+check('原定档位 每档都只开 1 手', BJ.TIERS.every(t => t.hMin === 1 && t.hMax === 1), true);
 check('原定档位 -1 建议换桌', plan('tiers', -1).leave, true);
 check('原定档位 和 betAdvice 一致', plan('tiers', 5).totalMax, BJ.betAdvice(5, 5e7, 1e9).totalMax);
 // 1-12 梯度：真数 ≤+1 → 1，+2 → 2，+3 → 4，+4 → 6，+5 → 8，≥+6 → 12

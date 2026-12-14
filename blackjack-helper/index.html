@@ -151,10 +151,8 @@
   .keypad { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
   .kbtn { height: 58px; font-size: 26px; font-weight: 800; background: #24303d; }
   .kbtn.extra { font-size: 16px; background: #2e2a1a; color: var(--amber); }
-  .pacts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-  .pacts { grid-template-columns: repeat(6, 1fr); }
-  .pacts button { height: 50px; font-size: 16px; font-weight: 800; grid-column: span 2; }
-  .pacts #nextHandBtn, .pacts #insBtn { grid-column: span 3; }
+  .pacts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .pacts button { height: 50px; font-size: 16px; font-weight: 800; }
   .pacts #undo3 { display: none; }
   .pacts .hot { background: #3d2f66; color: #fff; box-shadow: 0 0 0 2px var(--purple) inset; animation: pulse .7s infinite alternate; }
   .pacts .on { background: var(--amber); color: #201400; }
@@ -321,8 +319,8 @@
     .keypad { gap: 6px; }
     .kbtn { height: calc(var(--u) * 1.08); font-size: clamp(21px, calc(var(--u) * .52), 28px); border-radius: 12px; }
     .kbtn.extra { font-size: 14px; line-height: 1.2; padding: 0 2px; }
-    .pacts { margin-top: 6px; gap: 6px; grid-template-columns: repeat(5, 1fr); }
-    .pacts button, .pacts #nextHandBtn, .pacts #insBtn { grid-column: auto; height: calc(var(--u) * .86); font-size: 14px; padding: 0 2px; border-radius: 11px; }
+    .pacts { margin-top: 6px; gap: 6px; grid-template-columns: repeat(4, 1fr); }
+    .pacts button { height: calc(var(--u) * .86); font-size: 14px; padding: 0 2px; border-radius: 11px; }
 
     /* 本局结果：两行。结算用牌键区的「结算下一局」；清空战绩放右下 */
     .result { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 8px; }
@@ -385,8 +383,7 @@
     .keypad { grid-template-columns: repeat(13, 1fr); gap: 6px; }
     .kbtn { height: 60px; font-size: 28px; }
     .kbtn.extra { display: none; }
-    .pacts { grid-template-columns: repeat(6, 1fr); }
-    .pacts button, .pacts #nextHandBtn, .pacts #insBtn { grid-column: auto; }
+    .pacts { grid-template-columns: repeat(5, 1fr); }
     .pacts #undo3 { display: block; }
     .keyhint { display: block; margin-top: 8px; font-size: 12px; color: var(--dim); line-height: 1.5; }
 
@@ -564,12 +561,11 @@
       <div class="pacts">
         <button id="dblBtn">加倍<kbd>D</kbd></button>
         <button id="splitBtn">分牌<kbd>S</kbd></button>
-        <button id="addHandBtn">多开一手<kbd>M</kbd></button>
         <button id="nextHandBtn">下一手<kbd>N</kbd></button>
         <button id="insBtn">买保险<kbd>I</kbd></button>
         <button id="undo3">↶ 撤销<kbd>⌫</kbd></button>
       </div>
-      <div class="keyhint">键盘：A 2–9 0/T J Q K 我的牌 · Shift+牌键 庄家的牌（依次 明牌→底牌→补牌）· Z/X/C 其他玩家计数 · D 加倍 · S 分牌 · M 多开 · N 下一手 · I 保险 · ⌫ 撤销 · Enter 结算下一局 · Esc 关闭弹窗</div>
+      <div class="keyhint">键盘：A 2–9 0/T J Q K 我的牌 · Shift+牌键 庄家的牌（依次 明牌→底牌→补牌）· Z/X/C 其他玩家计数 · D 加倍 · S 分牌 · N 下一手 · I 保险 · ⌫ 撤销 · Enter 结算下一局 · Esc 关闭弹窗</div>
     </section>
   </main>
 </div>
@@ -596,7 +592,7 @@
         <li><b>下注前</b>看顶部的下注建议（按你选的下注策略算）。本局下注在开局时锁定，之后记到的牌只影响橙色的「下一局」建议。</li>
         <li><b>庄家明牌</b>：庄家区是 A 到 K 一排键，第一张点的就是明牌。点错了按「撤销」重点。</li>
         <li><b>我的牌</b>：在下方牌键点你的两张牌，「当前建议」立刻告诉你要牌/停牌/加倍/分牌。要了牌就继续点。</li>
-        <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。多开了几手就点「多开一手」，每手分别录牌，点手牌框可以切换。</li>
+        <li>照建议<b>加倍</b>、<b>分牌</b>、<b>买保险</b>时，点一下对应按钮记下来，结算才算得准。分牌后两手分别录牌，点手牌框可以切换。</li>
         <li><b>庄家底牌、补牌</b>：庄家翻开底牌、补牌时，接着在同一排键上依次点（右上角提示「下一张：明牌 / 底牌 / 补牌」）。庄家点数自动算出，到 17 点（含软 17）停。</li>
         <li><b>本局结果</b>自动算出每手输赢和本局盈亏。点「结算 · 下一局」（手机上是牌键区的「结算下一局」）记入战绩并开始下一局，计数保留。忘了点也没关系：庄家停牌后直接点下一局的庄家明牌或你的第一张牌，会自动结算上一局（撤销一次可退回）。如果你还有没打完的手（不到两张，或建议要牌/加倍），点的牌会补进本局；判断错了点提示条上的「改为下一局」/「补到本局」。</li>
         <li>手牌都结束（爆牌、21 点、加倍拿到牌、分 A 拿到一张）后再点我的牌，只计数不进手牌。「分 A 后每手只发一张」可在下注策略下面开关。</li>
@@ -607,15 +603,34 @@
       <h3>下注策略</h3>
       <p>能让你长期占优势的只有<b>结合算牌</b>的下注法：在真数高、你有优势时多下，没优势时少下或不下。</p>
       <ul>
-        <li><b>原定档位</b>：真数 ≤+1 1手×1；+2 2手×1.5；+3 2–3手×3；+4 3手×4；≥+5 3手×6–8。</li>
-        <li><b>多开手时每手下多少</b>：同一局的几手共用庄家的牌，输赢相关，所以不能每手都按单手下。风险相同时，两手每手约为单手注的 <b>73%</b>，三手约 <b>57%</b>（Blackjack Attack 表 2.4）。按这个换算，原定档位 +2（2手×1.5）和 +3 开两手（2手×3）与 1–12 梯度相当；开三手时更激进：+3 每手 3 相当于单手 5.3 单位（梯度是 4），+4 每手 4 相当于 7（梯度 6），≥+5 每手 6–8 相当于 10.5–14（梯度 8–12），收益和波动都更大。</li>
-        <li><b>Hi-Lo 1–12 梯度</b>：只开 1 手，≤+1 1单位，+2 2，+3 4，+4 6，+5 8，≥+6 12。职业算牌的标准下注梯度。</li>
+        <li><b>原定档位（单手）</b>：真数 ≤+1 1单位；+2 1.5；+3 3；+4 4；≥+5 6–8。</li>
+        <li><b>Hi-Lo 1–12 梯度</b>：≤+1 1单位，+2 2，+3 4，+4 6，+5 8，≥+6 12。职业算牌的标准下注梯度。</li>
         <li><b>跳入跳出（Wonging）</b>：真数 &lt; +1 不下注只看，≥ +1 按 1–12 梯度。只在有优势时下注，收益率最高。</li>
-        <li><b>半凯利</b>：按「优势 × 本金 ÷ 方差」算最优注额，再减半。本金越多、优势越大，下得越多。本金相对最低注偏小时大多是最低注。</li>
+        <li><b>半凯利</b>：按「优势 × 本金 ÷ 方差」算最优注额，再减半。本金越多、优势越大，下得越多。<b>本金要有最低注的 1000 倍左右才会加注</b>；只有 100 倍时几乎永远是最低注，等于平注，长期是输的。</li>
         <li><b>平注</b>：每局 1 单位，作对照。</li>
       </ul>
       <p>另外收录了最有名的<b>加码法</b>：马丁格尔、帕罗利、1-3-2-6、达朗贝尔、斐波那契、奥斯卡磨。它们按上一局输赢调整注额，<b>不改变庄家优势</b>，只改变输赢的分布（比如马丁格尔常赢小钱、偶尔大亏）。结算后自动按战绩算下一注。</p>
       <p>优势估算：这套规则真数 0 时庄家约占 0.4%，真数每 +1 你多约 0.5%，真数约 +1 时打平。</p>
+
+      <h3>哪种下注法最好（模拟结果）</h3>
+      <p>按本页规则（每局 1 手、只能分一次牌、6 副牌、软 17 停、不能投降），一个人对庄家，每种下注法各模拟 6000 万局，打法用「基本策略 + 偏离」。优势按每局开局下注算。</p>
+      <table class="odds">
+        <tr><th>下注法</th><th>优势</th><th>每 100 局赚</th><th>1000 单位本金破产概率</th></tr>
+        <tr><td>仅基本策略·平注</td><td>−0.51%</td><td>−0.5</td><td>早晚输光</td></tr>
+        <tr><td>平注</td><td>−0.42%</td><td>−0.4</td><td>早晚输光</td></tr>
+        <tr><td>原定档位（单手）</td><td>+0.24~0.36%</td><td>+0.3~0.5</td><td>12–18%</td></tr>
+        <tr><td>1–12 梯度</td><td>+0.58%</td><td>+0.9</td><td>8%</td></tr>
+        <tr><td>半凯利（本金 1000 单位）</td><td>+0.65%</td><td>+1.1</td><td>—</td></tr>
+        <tr><td>跳入跳出</td><td><b>+1.98%</b></td><td><b>+1.6</b>（只下 27% 的局）</td><td><b>0.6%</b></td></tr>
+      </table>
+      <p>上表切牌在 3/4。切在 5/6 时都更好：梯度 +0.93%（每 100 局 +1.6），跳入跳出 +2.32%（每 100 局 +2.3）。</p>
+      <ul>
+        <li><b>能跳就跳</b>：跳入跳出收益约是梯度的 2 倍，破产风险低一个数量级。</li>
+        <li><b>只能坐着打就用 1–12 梯度</b>，原定档位加注太少，赚得少一半。</li>
+        <li><b>偏离打法</b>比纯基本策略多约 0.1%；其中 9 条软 17 补充偏离只多约 0.02%（每 100 局 +0.03 单位），作用很小。</li>
+        <li>波动远大于收益：梯度每 100 局平均赚约 1 单位，波动却有 ±27–31 单位，要上万局才稳定看出优势。</li>
+      </ul>
+      <p class="note">破产概率按本金不追加、一直打下去估算。分牌最多 3 手时优势会多约 0.05%。</p>
 
       <h3>好局多久来一次</h3>
       <p>真数是随机走的，没法让它变高；能做的是挑在哪些局下注。下面是 6 副牌 Hi-Lo 模拟 36 万靴的结果（真数按本页同样的算法，在每局开局时算）。</p>
@@ -653,7 +668,7 @@
       <ul>
         <li><b>基本策略 + 偏离</b>（默认）：真数到阈值时改打法，标出橙色「偏离 · 真数 ≥ …」。偏离用的是 Schlesinger 的 Illustrious 18（软 17 停的版本，含真数 +3 买保险），另加 9 条软 17 停时的补充：8 对 6 ≥+2 加倍；A6 对 2 ≥+1 加倍；A8 对 4 ≥+3、对 5/6 ≥+1 加倍；A9 对 5/6 ≥+5 加倍；99 对 7 ≥+3 分；16 对 A ≥+5 停。</li>
         <li><b>仅基本策略</b>：不看真数，永远不买保险。</li>
-        <li>三张牌以上不能加倍，自动改成要牌（软 18 及以上改成停牌）。最多 3 手（含分牌和多开）。</li>
+        <li>三张牌以上不能加倍，自动改成要牌（软 18 及以上改成停牌）。每局 1 手，只能分一次牌（最多 2 手），对子分完不能再分。</li>
       </ul>
 
       <h3>本局结果怎么算</h3>
@@ -667,7 +682,7 @@
       <h3>电脑上用</h3>
       <ul>
         <li>宽屏自动变成牌桌布局：左边计数和下注；右边庄家在上、当前建议和本局结果在中间、我的牌在下。一屏放下。</li>
-        <li>键盘：A 2–9 0/T J Q K 我的牌；Shift+牌键 庄家的牌（依次明牌、底牌、补牌）；Z/X/C 其他玩家计数；D 加倍；S 分牌；M 多开一手；N 下一手；I 保险；⌫ 撤销；Enter 结算下一局；Esc 关闭弹窗。</li>
+        <li>键盘：A 2–9 0/T J Q K 我的牌；Shift+牌键 庄家的牌（依次明牌、底牌、补牌）；Z/X/C 其他玩家计数；D 加倍；S 分牌；N 下一手；I 保险；⌫ 撤销；Enter 结算下一局；Esc 关闭弹窗。</li>
       </ul>
 
       <h3>计数与整靴检测</h3>
@@ -678,7 +693,7 @@
       </ul>
 
       <h3>规则假设</h3>
-      <p>6副牌 · 发到切牌才洗 · 庄家软17停 · BJ 赔 3:2 · 庄家明牌 A/10 偷看底牌 · 可分牌后加倍 · 不能投降 · 最多 3 手。</p>
+      <p>6副牌 · 发到切牌才洗 · 庄家软17停 · BJ 赔 3:2 · 庄家明牌 A/10 偷看底牌 · 可分牌后加倍 · 不能投降 · 每局 1 手 · 只能分一次牌（最多 2 手）。</p>
       <p class="ver">当前版本 <span class="appver"></span></p>
     </div>
     <div id="paneLog" class="hidden"></div>
@@ -707,8 +722,15 @@
 </div>
 
 <script id="meta">
-var APP_VERSION = '2.5.2';
+var APP_VERSION = '3.0.0';
 var CHANGELOG = [
+  { v: '3.0.0', date: '2026-12-14', items: [
+    ['变更', '规则改为每局只打 1 手、只能分一次牌（最多 2 手）：去掉「多开一手」按钮和 M 快捷键'],
+    ['变更', '原定档位改为单手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8；下注建议直接显示金额'],
+    ['新增', '偏离打法另加 9 条软 17 停时的补充：8 对 6 ≥+2 加倍；A6 对 2 ≥+1 加倍；A8 对 4 ≥+3、对 5/6 ≥+1 加倍；A9 对 5/6 ≥+5 加倍；99 对 7 ≥+3 分；16 对 A ≥+5 停'],
+    ['新增', '功能介绍新增「哪种下注法最好」：各下注法模拟 6000 万局的优势、每 100 局盈亏和破产概率'],
+    ['变更', '半凯利说明补充：本金要有最低注约 1000 倍才会加注，只有 100 倍时等于平注']
+  ] },
   { v: '2.5.2', date: '2026-12-14', items: [
     ['变更', '功能介绍新增「好局多久来一次」：每局开局真数的分布、一靴里到过 +2/+3/+4 的概率、每小时大约几局好局，以及怎样少打坏局、多碰好局']
   ] },
@@ -956,10 +978,10 @@ var BJ = (function () {
   // 下注建议（真数向下取整定档）
   var TIERS = [
     { key: '≤ +1', hMin: 1, hMax: 1, uMin: 1, uMax: 1 },
-    { key: '+2',   hMin: 2, hMax: 2, uMin: 1.5, uMax: 1.5 },
-    { key: '+3',   hMin: 2, hMax: 3, uMin: 3, uMax: 3 },
-    { key: '+4',   hMin: 3, hMax: 3, uMin: 4, uMax: 4 },
-    { key: '≥ +5', hMin: 3, hMax: 3, uMin: 6, uMax: 8 }
+    { key: '+2',   hMin: 1, hMax: 1, uMin: 1.5, uMax: 1.5 },
+    { key: '+3',   hMin: 1, hMax: 1, uMin: 3, uMax: 3 },
+    { key: '+4',   hMin: 1, hMax: 1, uMin: 4, uMax: 4 },
+    { key: '≥ +5', hMin: 1, hMax: 1, uMin: 6, uMax: 8 }
   ];
   function betTierIndex(tc) {
     var k = Math.floor(tc + 1e-9);
@@ -1027,7 +1049,7 @@ var BJ = (function () {
     var d = dealerHand(round.up, round.dealer);
     var acted = round.hands.some(function (h) { return h.cards.length > 2 || h.dbl || h.split; });
     var bjKnown = (round.up !== 10 && round.up !== 11) || d.n >= 2 || acted;
-    // 最多 3 手，所以分过的牌只可能来自同一个位置：位置数 = 没分的手 + (有分牌 ? 1 : 0)
+    // 每局 1 个位置，分过的牌都来自它：位置数 = 没分的手 + (有分牌 ? 1 : 0)
     var nSplit = hands.filter(function (h) { return h.split; }).length;
     var spots = hands.length - nSplit + (nSplit ? 1 : 0);
     var res = round.hands.map(function (h) {
@@ -1069,8 +1091,8 @@ var BJ = (function () {
   ];
   function rampIndex(tc) { var k = Math.floor(tc + 1e-9); return k <= 1 ? 0 : k >= 6 ? 5 : k - 1; }
   var BET_STRATS = [
-    { id: 'tiers', kind: 'count', name: '原定档位（加注+多开）',
-      desc: '你最初定的方案：真数高时既加注又多开手数，放大优势局的总投入。同一局几手输赢相关：风险相同时两手每手约为单手注的 73%，三手约 57%，所以开三手时比 1–12 梯度更激进。' },
+    { id: 'tiers', kind: 'count', name: '原定档位（单手）',
+      desc: '你最初定的加注档位，改成每局只打 1 手：真数 ≤+1 1 单位，+2 1.5，+3 3，+4 4，≥+5 6–8。模拟下优势只有 1–12 梯度的一半左右，想多赚就换梯度或跳入跳出。' },
     { id: 'ramp', kind: 'count', name: 'Hi-Lo 1–12 梯度',
       desc: '职业算牌标准做法：只开 1 手，真数每升 1 档加注，最高 12 单位。在负真数时最低注坐着打。' },
     { id: 'wong', kind: 'count', name: '跳入跳出（Wonging）',
@@ -1141,7 +1163,7 @@ var BJ = (function () {
       var ti = betTierIndex(tc), T = TIERS[ti];
       P.hMin = T.hMin; P.hMax = T.hMax; P.uMin = T.uMin; P.uMax = T.uMax;
       P.ramp = TIERS.map(function (t, j) {
-        return { k: t.key, v: (t.hMin === t.hMax ? t.hMin : t.hMin + '–' + t.hMax) + '手×' + (t.uMin === t.uMax ? t.uMin : t.uMin + '–' + t.uMax), cur: j === ti };
+        return { k: t.key, v: (t.uMin === t.uMax ? t.uMin : t.uMin + '–' + t.uMax) + '单位', cur: j === ti };
       });
       P.note = edgeTxt;
     } else if (S.id === 'ramp' || S.id === 'wong') {
@@ -1218,7 +1240,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
   var FACES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
   var ACT_TEXT = { H: '要牌', S: '停牌', D: '加倍', P: '分牌', BUST: '爆牌', BJ: 'Blackjack!' };
   var O_TEXT = { win: '赢', lose: '输', push: '平', bj: 'Blackjack', bust: '爆牌' };
-  var MAX_HANDS = 3;
+  var MAX_HANDS = 2; // 每局 1 手，只能分一次牌
   var hadData = false, seenVer = null;
   try {
     hadData = localStorage.getItem(KEY) != null || localStorage.getItem(OLD_KEY) != null;
@@ -1483,8 +1505,6 @@ if (typeof module !== 'undefined') module.exports = BJ;
     R.hands.splice(R.cur + 1, 0, newHand([h.cards[1]], true));
     h.cards = [h.cards[0]]; h.split = true; h.dbl = false;
   }
-  function canAdd() { return R.hands.length < MAX_HANDS && R.hands[R.hands.length - 1].cards.length > 0; }
-  function addHand() { if (!canAdd()) return; record(0, 0); R.hands.push(newHand()); R.cur = R.hands.length - 1; }
   function canNext() { return R.cur < R.hands.length - 1; }
   function nextHand() { if (!canNext()) return; record(0, 0); R.cur++; }
   function selectHand(i) { if (i !== R.cur) { record(0, 0); R.cur = i; } }
@@ -1583,7 +1603,7 @@ if (typeof module !== 'undefined') module.exports = BJ;
     var B = R.bet || P, bet = $('bet');
     var betTxt = function (X) {
       if (X.sit) return '观望';
-      return (X.hMin === X.hMax ? X.hMin : X.hMin + '–' + X.hMax) + '手 × ' + amount(X.perHand, X.perHandMax);
+      return amount(X.perHand, X.perHandMax);
     };
     var nextDiff = (P.sit !== B.sit || P.hMin !== B.hMin || P.hMax !== B.hMax || P.perHand !== B.perHand || P.perHandMax !== B.perHandMax);
     var tail = nextDiff ? '下一局 ' + betTxt(P) : null;
@@ -1597,9 +1617,8 @@ if (typeof module !== 'undefined') module.exports = BJ;
       $('bet2').textContent = tail || '真数 < +1，只看牌计数（不能跳过就最低注）';
     } else {
       bet.className = 'bet';
-      $('bet1').textContent = betTxt(B);
-      $('bet2').textContent = tail || (BJ.betStrat(S.betStrat).name.replace(/（.*/, '') + (B.capped ? ' · 已封顶' : '') +
-        ' · 合计 ' + amount(B.totalMin, B.totalMax));
+      $('bet1').textContent = '下注 ' + betTxt(B);
+      $('bet2').textContent = tail || (BJ.betStrat(S.betStrat).name.replace(/（.*/, '') + (B.capped ? ' · 已封顶' : ''));
     }
     bet.classList.toggle('next', !!tail);
 
@@ -1688,7 +1707,6 @@ if (typeof module !== 'undefined') module.exports = BJ;
     $('dblBtn').classList.toggle('hot', !cur.dbl && !!r0 && r0.act === 'D');
     $('splitBtn').disabled = !canSplit();
     $('splitBtn').classList.toggle('hot', !!r0 && r0.act === 'P' && canSplit());
-    $('addHandBtn').disabled = !canAdd();
     $('nextHandBtn').disabled = !canNext();
     $('insBtn').disabled = !canIns();
     $('insBtn').classList.toggle('on', R.ins);
@@ -1833,7 +1851,6 @@ if (typeof module !== 'undefined') module.exports = BJ;
   $('undo3').addEventListener('click', act(undo));
   $('dblBtn').addEventListener('click', act(toggleDbl));
   $('splitBtn').addEventListener('click', act(doSplit));
-  $('addHandBtn').addEventListener('click', act(addHand));
   $('nextHandBtn').addEventListener('click', act(nextHand));
   $('insBtn').addEventListener('click', act(toggleIns));
   $('settleBtn').addEventListener('click', act(settleNext));
@@ -2055,7 +2072,6 @@ if (typeof module !== 'undefined') module.exports = BJ;
     else if (e.code === 'Enter' || e.code === 'NumpadEnter') { run = settleNext; el = $('settleBtn'); }
     else if (e.code === 'KeyD') { run = toggleDbl; el = $('dblBtn'); }
     else if (e.code === 'KeyS') { run = doSplit; el = $('splitBtn'); }
-    else if (e.code === 'KeyM') { run = addHand; el = $('addHandBtn'); }
     else if (e.code === 'KeyN') { run = nextHand; el = $('nextHandBtn'); }
     else if (e.code === 'KeyI') { run = toggleIns; el = $('insBtn'); }
     if (!run) return;

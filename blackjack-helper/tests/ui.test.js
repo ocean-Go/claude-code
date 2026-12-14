@@ -62,7 +62,7 @@ function check(name, got, want) {
 
   // ---------- 计数器 ----------
   check('初始', await stats(), ['0', '0', '6.0', '0.0']);
-  check('初始下注', await txt('#bet1'), '1手 × 50M');
+  check('初始下注', await txt('#bet1'), '下注 50M');
   check('初始建议', await txt('#act'), '选庄家明牌，再点你的牌');
   check('初始结算键不可点', [await disabled('#settle2'), await visible('#settleBtn')], [true, false]);
   await page.click('[data-count="1"]');
@@ -125,7 +125,7 @@ function check(name, got, want) {
   check('加倍补牌后自动跳到第 2 手', await txt('#handInfo'), '正在录第 2 手');
   await key('K');
   check('第 2 手 18 停', await txt('#act'), '停牌');
-  check('三手上限前可多开', await disabled('#addHandBtn'), false);
+  check('已分过牌：第 2 手不能再分', await disabled('#splitBtn'), true);
   await dlr('10');
   check('庄家提示：下一张补牌', await txt('#dNext'), '下一张：补牌');
   await dlr('Q');
@@ -137,15 +137,18 @@ function check(name, got, want) {
   await page.click('#settle2');
   check('战绩 2 局', (await txt('#session')).startsWith('战绩 2 局 · 胜 2 负 0 平 0 · 累计 +200M'), true);
 
-  // ---------- 点手牌框切换、多开一手 ----------
-  await up(5); await key('10'); await key('2');
-  await page.click('#addHandBtn');
-  check('多开一手', await handTexts(), ['硬 12', '点下方牌键']);
-  await key('A'); await key('7');
-  check('第 2 手软 18', (await handTexts())[1], '软 18');
+  // ---------- 只能分一次牌、点手牌框切换 ----------
+  await up(5); await key('8'); await key('8');
+  await page.click('#splitBtn');
+  await key('8');
+  check('分过一次不能再分', [await disabled('#splitBtn'), await txt('#act'), await handTexts()], [true, '停牌', ['硬 16', '硬 8']]);
+  await page.locator('#hands .hbox').nth(1).click();
+  await key('A');
+  check('第 2 手软 19', (await handTexts())[1], '软 19');
   await page.locator('#hands .hbox').first().click();
   check('点框切回第 1 手', await txt('#handInfo'), '正在录第 1 手');
-  check('12 对 5 停', await txt('#act'), '停牌');
+  check('16 对 5 停', await txt('#act'), '停牌');
+  check('没有多开一手按钮', await page.locator('#addHandBtn').count(), 0);
   await page.click('#settle2'); // 没打完：不记战绩
   check('没打完的局不记战绩', (await txt('#session')).startsWith('战绩 2 局'), true);
 
@@ -184,23 +187,23 @@ function check(name, got, want) {
   await page.selectOption('#betStrat', 'ramp');
   check('1–12 梯度说明', (await txt('#stratNote')).includes('最高 12 单位'), true);
   check('1–12 梯度 6 档', await page.$$eval('#ramp span', els => els.length), 6);
-  check('1–12 梯度下注', await txt('#bet1'), '1手 × 50M');
+  check('1–12 梯度下注', await txt('#bet1'), '下注 50M');
   await page.selectOption('#betStrat', 'wong');
   check('跳入跳出 真数<+1 观望', await txt('#bet1'), '本局观望 · 不下注');
   check('观望档高亮', await txt('#ramp .cur'), '< +1 观望');
   for (let i = 0; i < 12; i++) await page.click('[data-count="1"]');
   check('真数升到 +2.5：本局已锁定，下一局进场 2 单位', [await txt('#tc'), await txt('#bet1'), await txt('#bet2')],
-    ['+2.5', '本局观望 · 不下注', '下一局 1手 × 100M']);
+    ['+2.5', '本局观望 · 不下注', '下一局 100M']);
   await page.selectOption('#betStrat', 'kelly');
   check('半凯利说明', (await txt('#stratNote')).includes('半凯利'), true);
   await page.selectOption('#betStrat', 'martingale');
   check('加码法风险提示', (await txt('#stratNote')).includes('加码法不改变庄家优势'), true);
-  check('马丁：从选它之后才开始算 → 1 单位', await txt('#bet1'), '1手 × 50M');
+  check('马丁：从选它之后才开始算 → 1 单位', await txt('#bet1'), '下注 50M');
   // 输一局 → 2 单位
   await up(10); await key('10'); await key('7'); await dlr('10');
   check('输一局', await txt('#rnet'), '本局 −50M');
   await page.click('#settle2');
-  check('马丁：输了翻倍', await txt('#bet1'), '1手 × 100M');
+  check('马丁：输了翻倍', await txt('#bet1'), '下注 100M');
   check('马丁注额进下一局每手', await page.inputValue('#stakeInput'), '100M');
   await page.selectOption('#betStrat', 'tiers');
 
@@ -256,9 +259,9 @@ function check(name, got, want) {
   await page.click('#shuffle'); await page.click('#shuffle');
   // 本局下注在开局时锁定：之后记到的牌只影响「下一局」
   for (let i = 0; i < 11; i++) await page.click('[data-count="1"]');
-  check('真数 +1.9 下注 1 手', [await txt('#tc'), await txt('#bet1')], ['+1.9', '1手 × 50M']);
+  check('真数 +1.9 下注 1 手', [await txt('#tc'), await txt('#bet1')], ['+1.9', '下注 50M']);
   await page.click('[data-count="1"]');
-  check('记到别人的牌后本局下注不变', [await txt('#tc'), await txt('#bet1'), await txt('#bet2')], ['+2.1', '1手 × 50M', '下一局 2手 × 75M']);
+  check('记到别人的牌后本局下注不变', [await txt('#tc'), await txt('#bet1'), await txt('#bet2')], ['+2.1', '下注 50M', '下一局 75M']);
   await up(10); await key('10'); await key('9'); await dlr('7');
   check('按锁定的 50M 结算', [await page.inputValue('#stakeInput'), await txt('#rnet')], ['50M', '本局 +50M']);
   await page.click('#settle2');

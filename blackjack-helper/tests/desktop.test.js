@@ -20,7 +20,7 @@ const SIZES = [
   [1920, 960],   // 1080p 显示器
 ];
 
-// 最挤的状态：更新横幅 + Notion 同步失败提示 + 整靴警告 + 加码法风险提示 + 战绩 + 3 手（分牌两次、加倍）+ 保险 + 庄家补牌 + 4 行结果
+// 最挤的状态：更新横幅 + Notion 同步失败提示 + 整靴警告 + 加码法风险提示 + 战绩 + 2 手（分牌、加倍）+ 保险 + 庄家补牌 + 3 行结果
 async function crowd(page) {
   await page.evaluate(() => {
     localStorage.clear();
@@ -36,10 +36,9 @@ async function crowd(page) {
   await k('Shift+Digit6', 'Digit2', 'Digit3', 'Shift+Digit0', 'Shift+Digit9', 'Enter'); // 输一局
   await k('Shift+Digit6', 'Digit0', 'Digit9', 'Shift+KeyK', 'Alt+Digit7', 'Enter');     // 赢一局
   await k('Shift+KeyA', 'i');                                       // 庄家 A，买保险
-  await k('8', '8', 's', '8', 's');                                 // 分两次 → 3 手
+  await k('8', '8', 's');                                           // 分牌 → 2 手
   await k('3', 'd', 'k');                                           // 第 1 手 11 加倍 → 21
-  await k('2', '9', 'n');                                           // 第 2 手 19
-  await k('k');                                                     // 第 3 手 18
+  await k('2', '9');                                                // 第 2 手 19
   await k('Shift+Digit6');                                          // 庄家 A6 软 17 停
 }
 
@@ -81,7 +80,7 @@ async function layoutReport(page) {
     const tag = `${w}×${h}`;
     check(`${tag} 进入最挤状态`, [await page.locator('#rlines li').count(), await page.locator('#hands .hbox').count(),
       await page.locator('#openLog.new').count(), await page.locator('#shoeAlert').isVisible(),
-      !(await page.locator('#openSync').isVisible())], [4, 3, 1, true, true]);
+      !(await page.locator('#openSync').isVisible())], [3, 2, 1, true, true]);
     check(`${tag} 电脑不显示更新横幅（改为高亮按钮）`, await page.locator('#updBanner').isVisible(), false);
     const r = await layoutReport(page);
     check(`${tag} 牌桌布局`, r.grid, { sideLeft: true, dealerTop: true, adviceResultRow: true, playerBottom: true, dealerOneRow: true });
@@ -128,7 +127,7 @@ async function layoutReport(page) {
     check(`${name} 打牌中一屏放下`, await fit(), { fits: true, keys: true });
     await page.click('#dlrPad [data-face="10"]'); await page.click('#dlrPad [data-face="K"]');
     check(`${name} 庄家停牌后一屏放下`, await fit(), { fits: true, keys: true });
-    // 分成三手 + 很长的战绩行：也放得下，三手的点数和标签都不被截断
+    // 分成两手 + 很长的战绩行：也放得下，两手的点数和标签都不被截断
     await page.click('#settle2');
     await page.evaluate(() => {
       const s = JSON.parse(localStorage.getItem('bj-helper-v2')), one = s.hist[0];
@@ -138,14 +137,14 @@ async function layoutReport(page) {
     });
     await page.reload();
     const P = f => page.click(`#dlrPad [data-face="${f}"]`), M = f => page.click(`#keypad [data-face="${f}"]`);
-    await P('6'); await M('8'); await M('8'); await page.click('#splitBtn'); await M('8'); await page.click('#splitBtn');
-    await M('10'); await page.click('#nextHandBtn'); await M('10'); await page.click('#nextHandBtn'); await M('10');
+    await P('6'); await M('8'); await M('8'); await page.click('#splitBtn');
+    await M('10'); await page.click('#nextHandBtn'); await M('10');
     const clipped = () => page.evaluate(() => [...document.querySelectorAll('#hands .hh, #hands .ht, #session')]
       .filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className || e.id));
-    check(`${name} 三手打牌中一屏放下`, [await page.locator('#hands .hbox').count(), await fit(1), await clipped(),
-      (await page.textContent('#session')).includes('本金 121.88B')], [3, { fits: true, keys: true }, [], true]);
+    check(`${name} 两手打牌中一屏放下`, [await page.locator('#hands .hbox').count(), await fit(1), await clipped(),
+      (await page.textContent('#session')).includes('本金 121.88B')], [2, { fits: true, keys: true }, [], true]);
     await P('10'); await P('K');
-    check(`${name} 三手庄家停牌后一屏放下`, [await fit(1), await clipped()], [{ fits: true, keys: true }, []]);
+    check(`${name} 两手庄家停牌后一屏放下`, [await fit(1), await clipped()], [{ fits: true, keys: true }, []]);
     if (shotDir) await page.screenshot({ path: path.join(shotDir, `phone-${w}x${h}.png`) });
     await page.close();
   }
@@ -197,7 +196,7 @@ async function layoutReport(page) {
     [['9', '7', 'K'], '6', '本局 +50M', true]);
   await press('Enter');
   check('Enter 结算下一局', [(await txt('#session')).startsWith('战绩 1 局'), await upSel(), await handTexts()], [true, '', ['点下方牌键']]);
-  // 分牌 / 加倍 / 下一手 / 多开一手
+  // 分牌 / 加倍 / 下一手 / 只能分一次
   await press('Shift+Digit6', 'Digit8', 'Numpad8');
   check('8,8 对 6 分牌', await txt('#act'), '分牌');
   await press('s');
@@ -210,11 +209,11 @@ async function layoutReport(page) {
   check('再按 D 取消加倍', await page.locator('#dblBtn.on').count(), 0);
   await press('n');
   check('N 下一手', await txt('#handInfo'), '正在录第 2 手');
-  await press('2');
+  await press('8');
+  await press('s');
+  check('只能分一次牌', [await page.locator('#hands .hbox').count(), await txt('#act')], [2, '停牌']);
   await press('m');
-  check('M 多开一手', [await page.locator('#hands .hbox').count(), await txt('#handInfo')], [3, '正在录第 3 手']);
-  await press('m');
-  check('最多 3 手', await page.locator('#hands .hbox').count(), 3);
+  check('M 不再多开一手', await page.locator('#hands .hbox').count(), 2);
   await press('Enter');
   check('没打完按 Enter 只开新局', [(await txt('#session')).startsWith('战绩 1 局'), await page.locator('#hands .hbox').count()], [true, 1]);
   // 保险
