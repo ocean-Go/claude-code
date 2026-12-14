@@ -8,6 +8,11 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [2.5.2] - 2026-12-14
+
+### 变更
+- 功能介绍新增「好局多久来一次」：每局开局真数的分布、一靴里到过 +2/+3/+4 的概率、每小时大约几局好局，以及怎样少打坏局、多碰好局
+
 ## [2.5.1] - 2026-12-13
 
 ### 修复
@@ -126,7 +131,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...claude/confident-rubin-wrqqww
+[2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...claude/confident-rubin-wrqqww
+[2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...d058671
 [2.5.0]: https://github.com/ocean-Go/claude-code/compare/c8294f5...ea7e030
 [2.4.1]: https://github.com/ocean-Go/claude-code/compare/8df44ea...c8294f5
 [2.4.0]: https://github.com/ocean-Go/claude-code/compare/39408d1...8df44ea
