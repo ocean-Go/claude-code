@@ -1,0 +1,19 @@
+{"harness": "1.1", 
+  "name": "21点 Hi-Lo 计数",
+  "prompt": "Make a Home Screen widget of my 21点 (blackjack) Hi-Lo card-counting helper, for iPhone: count cards with 2–6 / 7–9 / 10–A keys, show the true count for a 6-deck shoe, the 1–12 ramp bet, insurance at true count +3, undo and new shoe.",
+  "look": {
+    "level": 3,
+    "style": "Felt and chip",
+    "idea": "True count now and how much to bet",
+    "hero": "true count inside a gold bet circle that fills with the bet units",
+    "verdict": "下注 N 单位",
+    "archetype": "ring",
+    "palette": "casino felt green, chip gold, white",
+    "type": "rounded, true count 34 bold, 48 in extra large"
+  },
+  "hosts": [],
+  "location": false,
+  "settings": [],
+  "connector": null,
+  "updates": []
+}

@@ -1,0 +1,15 @@
+{
+  "level": 3,
+  "use": "personal",
+  "core": "Hi-Lo true count as hero, running count, cards dealt, decks left, bet for the 1-12 ramp (or leave table at TC <= -1), three count buttons 2-6 / 7-9 / 10-A, undo, shuffle",
+  "asked": "",
+  "theme": true,
+  "build": "pushups",
+  "things": ["green felt table", "casino chip", "dealing shoe", "playing card", "discard tray", "bet circle on the felt"],
+  "ideas": [
+    {"name": "Felt and chip", "body": "deep green felt ground, the true count big in white inside a round bet circle drawn as a thin ring; chip-colored buttons", "holds": "ring = bet circle with true count; bet units under it as a stack of chip discs; rows of 1-12 ramp as chips that light up", "detail": "no card art, no table logo", "own": true, "ground": "#0E4D33, #13603F, #F2C14E, #FFFFFF, dark #0A3524", "type": "rounded", "rows": "ramp tiers as small chips in a line", "fit": 5, "calm": false},
+    {"name": "Dealing shoe meter", "body": "dark ground, a wide shoe shape that empties left to right as cards are dealt, true count at its mouth", "holds": "shoe fill = decks left, number at mouth = true count", "detail": "no wood, no shine", "own": false, "ground": "#1B1F27, #2A303B, #E8B04A, #F4F1EA, dark #121419", "type": "default", "rows": "stats as one meta line", "fit": 3, "calm": false},
+    {"name": "Card face", "body": "white playing-card shaped panel with rounded corners on red ground, true count as the card's index", "holds": "corner index = true count; pip area = bet units", "detail": "no suits art beyond one pip", "own": true, "ground": "#B3202A, #FFFFFF, #1A1A1A, #F5E6E8, dark #5C1016", "type": "default", "rows": "bet as pips", "fit": 3, "calm": false},
+    {"name": "Plain ledger", "body": "white card, ink text, gray labels, one green accent for the count shape", "holds": "big number = true count, gray line = running count and decks, accent bar = bet", "detail": "no objects", "own": false, "ground": "#FFFFFF, #F2F3F5, #1C1C1E, #1E7B34, dark #1C1C1E", "type": "default", "rows": "label left, value right", "fit": 4, "calm": true}
+  ]
+}
