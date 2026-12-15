@@ -226,6 +226,25 @@ NODE_PATH=$(npm root -g) node blackjack-helper/tests/sync.test.js
 
 界面测试需要 Playwright 和 Chromium（`npm i -g playwright && npx playwright install chromium`）。`NODE_PATH=$(npm root -g)` 让脚本找到全局安装的 Playwright；在项目里本地安装了就不需要。
 
+## 评测（策略对不对）
+
+测试检查「代码按写好的表执行」；评测检查「那张表本身对不对」。
+
+```bash
+# 拿 App 的打法和独立的期望值计算器逐格比较，结果写到 evals/REPORT.md；有不合格项时退出码 1
+node blackjack-helper/evals/strategy-eval.js
+
+# 用真实有限牌靴核对某个局面的转折点（慢，几分钟），例：16 对 A，停 − 要
+node blackjack-helper/evals/mc-check.js 10 6 1 H S 156 1
+```
+
+- `evals/oracle.js`：按 App 规则（6 副、S17、偷看、DAS、只能分一次、分 A 一张、不投降）算每种打法的期望值，和 App 引擎完全独立。开局整局期望 −0.41%，与公开数值一致
+- 评测内容：
+  1. 真数 0 时 330 个格子的基本策略是否最优
+  2. 每条偏离的真数阈值和计算器算出的转折点差多少：差 ≤ 1 合格，≤ 2 提示，> 2 不合格
+  3. 按真数出现频率加权，App 打法平均每手比「按点数最优」少赚多少，并列出还能加的偏离
+- 计算器在按点数平均、真数按比例平移牌组成上是近似的。不合格项要再用 `mc-check.js` 确认，再改表
+
 ## 发布新版本
 
 1. 改 `index.html` 里的 `APP_VERSION`，并在 `CHANGELOG` 数组最前面加一条
