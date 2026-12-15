@@ -168,18 +168,22 @@ function check(name, got, want) {
   await page.click('#settle2');
   check('平局进战绩', (await txt('#session')).startsWith('战绩 3 局 · 胜 2 负 0 平 1'), true);
 
-  // ---------- 打法选择：16 对 10 真数 ≥ 0 偏离停牌 ----------
+  // ---------- 打法选择：16 对 10 真数 ≥ +1.5 偏离停牌 ----------
   await page.click('#shuffle'); await page.click('#shuffle');
   check('洗牌只清计数', [await stats(), (await txt('#session')).startsWith('战绩 3 局')], [['0', '0', '6.0', '0.0'], true]);
-  await page.click('[data-count="1"]'); await page.click('[data-count="1"]'); await page.click('[data-count="1"]');
+  for (let i = 0; i < 10; i++) await page.click('[data-count="1"]');
   await up(10); await key('10'); await key('6');
-  check('偏离：16 对 10 停', await txt('#act'), '停牌');
-  check('偏离标记', await txt('#devWrap'), '偏离 · 真数 ≥ 0');
+  check('偏离：16 对 10 停', [await txt('#tc'), await txt('#act')], ['+1.6', '停牌']);
+  check('偏离标记', await txt('#devWrap'), '偏离 · 真数 ≥ +1.5');
   await page.selectOption('#playStrat', 'basic');
   check('仅基本策略：要牌', await txt('#act'), '要牌');
   check('仅基本策略无偏离标记', await txt('#devWrap'), '');
   await page.selectOption('#playStrat', 'dev');
   await page.click('#settle2');
+  // 回到后面下注测试需要的计数：流水 +2、已发 6 张
+  await page.click('#shuffle'); await page.click('#shuffle');
+  for (const v of ['1', '1', '1', '-1', '-1', '1']) await page.click(`[data-count="${v}"]`);
+  check('计数回到流水 +2', (await stats()).slice(0, 2), ['+2', '6']);
 
   // ---------- 下注策略 ----------
   check('默认 1–12 梯度', await page.inputValue('#betStrat'), 'ramp');
@@ -340,11 +344,11 @@ function check(name, got, want) {
   await key('3');
   check('软 18 停牌后的牌算下一局', [await handTexts(), await dChips()], [['硬 3'], []]);
   await page.click('#settle2');
-  // 用庄家翻底牌之前的真数判断：16 对 10 真数 0 停牌，翻出 K 后真数变负也不改
+  // 用庄家翻底牌之前的真数判断：16 对 10 真数 +1.6 停牌，翻出 K 后真数降到 +1.4 也不改
   await page.click('#shuffle'); await page.click('#shuffle');
-  await page.click('[data-count="1"]');
+  for (let i = 0; i < 10; i++) await page.click('[data-count="1"]');
   await dlr('10'); await key('10'); await key('6');
-  check('16 对 10 真数 0：停牌（偏离）', [await txt('#tc'), await txt('#act')], ['0.0', '停牌']);
+  check('16 对 10 真数 +1.6：停牌（偏离）', [await txt('#tc'), await txt('#act')], ['+1.6', '停牌']);
   await dlr('K');
   await key('3');
   check('按翻底牌前的真数判断，这张算下一局', [await handTexts(), await dChips()], [['硬 3'], []]);

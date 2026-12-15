@@ -8,6 +8,12 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [5.0.0] - 2026-12-15
+
+### 变更
+- 16 对 10 停牌的真数阈值从 ≥ 0 改为 ≥ +1.5：按本页规则用真实牌靴模拟，真数 0 时停牌比要牌约差 0.6%，要到约 +1.4 才打平（评测的期望值计算是 +1.6）
+- 8 对 6 加倍的真数阈值从 ≥ +2 改为 ≥ +1.5：真实牌靴模拟约 +1.5 打平（真数 +2 时加倍已比要牌多约 1.9%）
+
 ## [4.0.0] - 2026-12-15
 
 ### 移除
@@ -155,7 +161,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[4.0.0]: https://github.com/ocean-Go/claude-code/compare/b061604...claude/confident-rubin-wrqqww
+[5.0.0]: https://github.com/ocean-Go/claude-code/compare/7e7ce4d...claude/confident-rubin-wrqqww
+[4.0.0]: https://github.com/ocean-Go/claude-code/compare/b061604...7e7ce4d
 [3.1.0]: https://github.com/ocean-Go/claude-code/compare/c635e81...b061604
 [3.0.0]: https://github.com/ocean-Go/claude-code/compare/b2deb71...c635e81
 [2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...b2deb71
