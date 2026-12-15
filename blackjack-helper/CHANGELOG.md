@@ -8,6 +8,11 @@
 
 页面内的「更新日志」读取 `index.html` 里的 `CHANGELOG` 数据。发新版本时两处要一起改，`tests/strategy.test.js` 会核对版本号和日期是否一致。
 
+## [4.0.0] - 2026-12-15
+
+### 移除
+- 删掉偏离「16 对 A 真数 ≥ +5 停」：评测（精确期望值计算 + 有限牌靴蒙特卡洛）算出转折点约在 +8.7，真数 +5 时停牌比要牌约差 5%。现在 16 对 A 一律要牌；软 17 补充偏离剩 8 条
+
 ## [3.1.0] - 2026-12-14
 
 ### 变更
@@ -150,7 +155,8 @@
 - 庄家/其他牌模式、分牌（最多 3 手）、下一手、下一局
 - 无限撤销、洗牌/换桌二次确认、数据存在本机刷新不丢
 
-[3.1.0]: https://github.com/ocean-Go/claude-code/compare/c635e81...claude/confident-rubin-wrqqww
+[4.0.0]: https://github.com/ocean-Go/claude-code/compare/b061604...claude/confident-rubin-wrqqww
+[3.1.0]: https://github.com/ocean-Go/claude-code/compare/c635e81...b061604
 [3.0.0]: https://github.com/ocean-Go/claude-code/compare/b2deb71...c635e81
 [2.5.2]: https://github.com/ocean-Go/claude-code/compare/d058671...b2deb71
 [2.5.1]: https://github.com/ocean-Go/claude-code/compare/ea7e030...d058671
